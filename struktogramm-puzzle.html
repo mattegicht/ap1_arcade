@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Struktogramm-Puzzle</title>
+<meta name="claude:search" content="Ein Lernspiel zu Struktogrammen (Nassi-Shneiderman) und Pseudocode für die IT-Abschlussprüfung Teil 1. Man füllt Lücken in Struktogrammen mit den passenden Anweisungen, Bedingungen und Schleifenköpfen, macht Schreibtischtests mit Wertetabelle, findet den fehlerhaften Block und beantwortet Wissensfragen zu Schleifen, mod und div, Datentypen und UML-Aktivitätsdiagrammen. Die eigene Lösung wird mit Testwerten ausgeführt. Mit Rush-Modus, Training und Lösungsweg.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: patient programming tutor, precise wording, every answer is checked by running the program
+   IDEA: a drafting table with Nassi-Shneiderman diagrams on graph paper; missing blocks are cut-out puzzle pieces
+   PICTURE: the structure chart itself, ink lines on squared paper, yellow highlighter on the gaps
+   COLOUR and TYPE: paper white on grid, navy ink, highlighter yellow, coral for mistakes, teal for success; IBM Plex Sans + Mono
+   LAYOUT: header with stats, task card with description, the diagram centred, block palette below it, worked solution under that */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f5,#10141b);--paper:light-dark(#fff,#18202b);--ink:light-dark(#1b2a4a,#dfe7f5);--mute:light-dark(#5a6478,#9aa6bb);--line:light-dark(#c9d2e0,#2e3a4c);--grid:light-dark(#e3e9f2,#1d2633);--soft:light-dark(#f3f6fa,#202a37);--hi:#ffe14d;--bad:#e2513b;--ok:#159a86;--bar:light-dark(#e8eef7,#243042)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1040px;margin:0 auto;padding:clamp(14px,3vw,28px) max(4vw,14px) 40px}
+header{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:end;justify-content:space-between;border-bottom:3px solid var(--ink);padding-bottom:12px}
+h1{font:700 clamp(30px,5.4vw,48px)/1 "IBM Plex Sans",sans-serif;margin:0;letter-spacing:-.5px}
+h1 span{background:linear-gradient(transparent 55%,var(--hi) 55%);padding:0 4px}
+.stats{display:flex;gap:20px;flex-wrap:wrap;align-items:end}
+.stat b{display:block;font:600 26px/1 "IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat small{font-size:13px;color:var(--mute)}
+#vLives{color:var(--bad)}
+button{font:600 15px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 18px;border-radius:6px;border:2px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer;white-space:nowrap}
+button.ghost{background:transparent;color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.card{background:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;border:1px solid var(--line);border-radius:10px;padding:clamp(16px,2.6vw,28px);margin-top:18px}
+#tag{display:inline-block;font:600 12px "IBM Plex Mono";letter-spacing:.5px;text-transform:uppercase;background:var(--ink);color:var(--paper);padding:3px 10px;border-radius:4px}
+#qText{font:500 clamp(17px,2vw,19px)/1.5 "IBM Plex Sans";margin:12px 0 4px}
+#qText code,.mono{font-family:"IBM Plex Mono",monospace;font-size:.95em}
+#inputs{font:600 15px "IBM Plex Mono";background:var(--hi);color:#1b2a4a;display:inline-block;padding:2px 8px;border-radius:4px;margin:4px 0}
+#inputs:empty{display:none}
+#ask{font-weight:700;margin:10px 0 14px}
+/* Nassi-Shneiderman */
+.ns{max-width:640px;margin:8px auto 4px;border:2px solid var(--ink);background:var(--paper);font:500 15px/1.35 "IBM Plex Mono",monospace}
+.ns-seq{display:flex;flex-direction:column}
+.ns-seq>*+*{border-top:2px solid var(--ink)}
+.ns-s{padding:9px 12px;min-height:40px;display:flex;align-items:center}
+.ns-ifh{position:relative;height:66px;border-bottom:2px solid var(--ink)}
+.ns-ifh svg{position:absolute;inset:0;width:100%;height:100%}
+.ns-ifh .c{position:absolute;left:0;right:0;top:6px;text-align:center;padding:0 22%}
+.ns-ifh .y,.ns-ifh .n{position:absolute;bottom:3px;font-size:13px;color:var(--mute)}
+.ns-ifh .y{left:8px}.ns-ifh .n{right:8px}
+.ns-cols{display:grid;grid-template-columns:1fr 1fr}
+.ns-cols>div+div{border-left:2px solid var(--ink)}
+.ns-empty{padding:9px;min-height:40px;display:flex;align-items:center;justify-content:center;color:var(--mute)}
+.ns-lh,.ns-lf{padding:9px 12px;min-height:40px;display:flex;align-items:center;gap:.6ch;flex-wrap:wrap}
+.ns-lh{border-bottom:2px solid var(--ink)}.ns-lf{border-top:2px solid var(--ink)}
+.ns-lb{display:grid;grid-template-columns:30px 1fr}
+.ns-lb>.bar{background:var(--bar)}
+.ns-lb>div:last-child{border-left:2px solid var(--ink)}
+.slot{font:600 14px "IBM Plex Mono",monospace;min-height:34px;padding:4px 10px;border:2px dashed var(--ink);background:var(--hi);color:#1b2a4a;border-radius:4px;white-space:normal;text-align:left}
+.slot.empty{background:transparent;color:var(--mute)}
+.slot.cur{outline:3px solid var(--ink);outline-offset:2px}
+.slot.okS{border-style:solid;border-color:var(--ok);background:color-mix(in srgb,var(--ok) 22%,var(--paper));color:var(--ink)}
+.slot.badS{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,var(--paper));color:var(--ink)}
+.ns-ifh .c .slot{max-width:100%}
+.pickable{cursor:pointer}
+.pickable:hover{background:color-mix(in srgb,var(--hi) 40%,transparent)}
+.pickable:focus-visible{outline:3px solid var(--hi);outline-offset:-3px}
+.hitB{background:color-mix(in srgb,var(--ok) 25%,transparent)!important}
+.missB{background:color-mix(in srgb,var(--bad) 22%,transparent)!important}
+.palette{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px auto 0;max-width:760px}
+.blk{font:500 14px "IBM Plex Mono",monospace;background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:6px;padding:6px 12px;min-height:44px;text-align:left;white-space:normal;display:flex;flex-direction:column;align-items:flex-start;gap:1px;box-shadow:3px 3px 0 var(--ink)}
+.blk small{font:600 11px "IBM Plex Sans";color:var(--mute);text-transform:uppercase;letter-spacing:.4px}
+.blk.used{opacity:.3;box-shadow:none}
+.hint{text-align:center;font-size:14px;color:var(--mute);margin:8px 0 0}
+/* answers */
+.ans{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:14px}
+.ans input{font:600 20px "IBM Plex Mono",monospace;width:230px;min-height:50px;padding:0 12px;border:2px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink)}
+.mc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px}
+.mc button{white-space:normal;text-align:left;line-height:1.35;padding:10px 14px;background:var(--paper);color:var(--ink);border:2px solid var(--line);min-height:56px}
+.mc button .k{font:600 13px "IBM Plex Mono";color:var(--mute);margin-right:8px}
+.mc button.hit{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--paper))}
+.mc button.miss{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--paper))}
+#acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+#fb{margin-top:14px;min-height:26px;font-weight:700}
+#fb.ok{color:var(--ok)}#fb.no{color:var(--bad)}
+#sol{display:none;margin-top:10px;padding:14px 16px;background:var(--soft);border-left:4px solid var(--hi);border-radius:6px}
+#sol pre{font:500 14px/1.5 "IBM Plex Mono",monospace;margin:6px 0 0;white-space:pre-wrap;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+#sol p{margin:6px 0}
+.trace{border-collapse:collapse;font:500 14px "IBM Plex Mono";margin:8px 0;background:var(--paper)}
+.trace th,.trace td{border:1px solid var(--line);padding:4px 10px;text-align:right}
+.tableWrap{overflow-x:auto}
+#over{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10;overflow:auto}
+#over .card{max-width:600px;width:100%;box-shadow:8px 8px 0 var(--ink);margin:auto}
+#over h2{font:700 32px/1.1 "IBM Plex Sans";margin:0 0 10px}
+#over p{margin:0 0 14px}
+#over .big{font:600 48px/1 "IBM Plex Mono";margin:6px 0 10px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+#pop{position:fixed;left:50%;top:38%;translate:-50% 0;font:600 40px "IBM Plex Mono";color:var(--ok);text-shadow:2px 2px 0 var(--paper);pointer-events:none;opacity:0;z-index:20}
+#pop.go{animation:pop .9s ease-out}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}20%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:translateY(-50px)}}
+@media(max-width:560px){.ns{font-size:13px}.ns-lb{grid-template-columns:18px 1fr}.ns-ifh .c{padding:0 14%}.ns-s,.ns-lh,.ns-lf{padding:7px 8px}}
+@media(prefers-reduced-motion:reduce){#pop.go{animation:none}}
+</style>
+</head>
+<body>
+<div id="arcade-bar" style="display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:8px max(4vw,14px) 0;font:600 14px system-ui,sans-serif"><a href="index.html" style="color:inherit;opacity:.75;padding:6px 0">← Alle Spiele</a><span id="arcade-account"></span></div>
+<div class="wrap">
+<header>
+  <h1>Struktogramm-<span>Puzzle</span></h1>
+  <div class="stats">
+    <div class="stat"><b id="vLives">♥♥♥</b><small>Leben</small></div>
+    <div class="stat"><b id="vScore">0</b><small>Punkte</small></div>
+    <div class="stat"><b id="vCombo">×1</b><small>Combo</small></div>
+    <div class="stat"><b id="vLevel">–</b><small>Level</small></div>
+    <button class="ghost" id="bMenu">Menü</button>
+  </div>
+</header>
+
+<section class="card" aria-live="polite">
+  <span id="tag">Bereit</span>
+  <div id="qText">Wähle im Menü einen Modus.</div>
+  <div id="inputs"></div>
+  <div id="ask"></div>
+  <div id="area"></div>
+  <div id="fb" role="status"></div>
+  <div id="sol"></div>
+  <div id="acts"></div>
+</section>
+</div>
+
+<div id="over"><div class="card" id="overIn"></div></div>
+<div id="pop"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const fmt=n=>typeof n=="number"?n.toLocaleString("de-DE",{maximumFractionDigits:2}):String(n);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const r2=x=>Math.round(x*100)/100;
+let best=0;try{best=+localStorage.getItem("sp-best")||0}catch(e){}
+
+/* ---------- Bausteine ---------- */
+const S=(t,run)=>({k:"s",t,run});                         // Anweisung
+const IN=t=>({k:"s",t,run:()=>{},fixed:true});             // Eingabe (nie Lücke)
+const O=(t,get)=>S(t,s=>s.out.push(r2(get(s))));          // Ausgabe
+const C=(t,test)=>({k:"c",t,test});                       // Bedingung
+const F=(t,init,cond,step)=>({k:"f",t,init,cond,step});   // Zählschleifen-Kopf
+const st=b=>({n:"s",b}),iff=(b,t,f=[])=>({n:"if",b,t,f}),wh=(b,body,main)=>({n:"while",b,body,main}),fo=(b,body,main)=>({n:"for",b,body,main}),dw=(b,body,main)=>({n:"do",b,body,main});
+const KIND={s:"Anweisung",c:"Bedingung",f:"Zählschleife"};
+const len=a=>a.length;
+
+/* ---------- Programme ---------- */
+const T=[
+{id:"sum",lv:1,title:"Summe von 1 bis n",desc:"Das Programm liest <code>n</code> ein und gibt die Summe aller Zahlen von 1 bis n aus.",
+ gen:()=>({n:R(3,8)}),tests:[{n:1},{n:4},{n:7}],show:s=>`n = ${s.n}`,watch:["i","summe"],
+ build(){const B={inp:IN("Eingabe n"),init:S("summe ← 0",s=>{s.summe=0}),loop:F("für i ← 1 bis n",s=>{s.i=1},s=>s.i<=s.n,s=>{s.i++}),add:S("summe ← summe + i",s=>{s.summe+=s.i}),out:O("Ausgabe summe",s=>s.summe)};
+  return{B,prog:[st(B.inp),st(B.init),fo(B.loop,[st(B.add)],1),st(B.out)]}},
+ D:()=>({one:S("summe ← summe + 1",s=>{s.summe+=1}),set:S("summe ← i",s=>{s.summe=s.i}),short:F("für i ← 1 bis n − 1",s=>{s.i=1},s=>s.i<=s.n-1,s=>{s.i++}),init1:S("summe ← 1",s=>{s.summe=1})}),
+ mut:[["init","init1"],["loop","short"],["add","one"],["add","set"]]},
+{id:"even",lv:1,title:"Gerade Zahlen addieren",desc:"Das Programm gibt die Summe aller <b>geraden</b> Zahlen von 1 bis n aus.",
+ gen:()=>({n:R(4,11)}),tests:[{n:1},{n:2},{n:5},{n:8}],show:s=>`n = ${s.n}`,watch:["i","summe"],
+ build(){const B={inp:IN("Eingabe n"),init:S("summe ← 0",s=>{s.summe=0}),loop:F("für i ← 1 bis n",s=>{s.i=1},s=>s.i<=s.n,s=>{s.i++}),cond:C("i mod 2 = 0",s=>s.i%2==0),add:S("summe ← summe + i",s=>{s.summe+=s.i}),out:O("Ausgabe summe",s=>s.summe)};
+  return{B,prog:[st(B.inp),st(B.init),fo(B.loop,[iff(B.cond,[st(B.add)])],1),st(B.out)]}},
+ D:()=>({odd:C("i mod 2 = 1",s=>s.i%2==1),div:C("i div 2 = 0",s=>Math.floor(s.i/2)==0),add2:S("summe ← summe + 2",s=>{s.summe+=2}),cnt:S("summe ← summe + 1",s=>{s.summe+=1})}),
+ mut:[["cond","odd"],["add","add2"],["add","cnt"]]},
+{id:"fak",lv:1,title:"Fakultät",desc:"Das Programm berechnet die Fakultät <code>n! = 1 · 2 · … · n</code> und gibt sie aus.",
+ gen:()=>({n:R(3,7)}),tests:[{n:1},{n:3},{n:5}],show:s=>`n = ${s.n}`,watch:["i","f"],
+ build(){const B={inp:IN("Eingabe n"),init:S("f ← 1",s=>{s.f=1}),loop:F("für i ← 2 bis n",s=>{s.i=2},s=>s.i<=s.n,s=>{s.i++}),mul:S("f ← f · i",s=>{s.f*=s.i}),out:O("Ausgabe f",s=>s.f)};
+  return{B,prog:[st(B.inp),st(B.init),fo(B.loop,[st(B.mul)],1),st(B.out)]}},
+ D:()=>({zero:S("f ← 0",s=>{s.f=0}),plus:S("f ← f + i",s=>{s.f+=s.i}),short:F("für i ← 2 bis n − 1",s=>{s.i=2},s=>s.i<=s.n-1,s=>{s.i++}),muln:S("f ← f · n",s=>{s.f*=s.n})}),
+ mut:[["init","zero"],["mul","plus"],["loop","short"],["mul","muln"]]},
+{id:"max",lv:1,title:"Größter Wert",desc:"In der Liste <code>a</code> stehen Messwerte. Das Programm gibt den größten Wert aus. Listen beginnen bei Index 0.",
+ gen:()=>({a:Array.from({length:R(4,6)},()=>R(1,60))}),tests:[{a:[3,9,4]},{a:[-5,-2,-8]},{a:[7]},{a:[1,2,3,10]},{a:[12,5,8]}],show:s=>`a = [${s.a.join(", ")}]`,watch:["i","max"],
+ build(){const B={inp:IN("Eingabe a"),init:S("max ← a[0]",s=>{s.max=s.a[0]}),loop:F("für i ← 1 bis länge(a) − 1",s=>{s.i=1},s=>s.i<=len(s.a)-1,s=>{s.i++}),cond:C("a[i] > max",s=>s.a[s.i]>s.max),set:S("max ← a[i]",s=>{s.max=s.a[s.i]}),out:O("Ausgabe max",s=>s.max)};
+  return{B,prog:[st(B.inp),st(B.init),fo(B.loop,[iff(B.cond,[st(B.set)])],1),st(B.out)]}},
+ D:()=>({lt:C("a[i] < max",s=>s.a[s.i]<s.max),seti:S("max ← i",s=>{s.max=s.i}),zero:S("max ← 0",s=>{s.max=0}),rev:S("a[i] ← max",s=>{s.a[s.i]=s.max})}),
+ mut:[["cond","lt"],["set","seti"],["init","zero"]]},
+{id:"lager",lv:2,title:"Mindestbestand",desc:"In der Liste <code>b</code> stehen Lagerbestände. Das Programm zählt, wie viele Artikel <b>unter</b> dem Mindestbestand <code>min</code> liegen.",
+ gen:()=>({b:Array.from({length:R(5,7)},()=>R(0,40)),min:R(8,20)}),tests:[{b:[5,20,3,12],min:10},{b:[10,4,10],min:10},{b:[1],min:5},{b:[30,40],min:10}],show:s=>`b = [${s.b.join(", ")}], min = ${s.min}`,watch:["i","anzahl"],
+ build(){const B={inp:IN("Eingabe b, min"),init:S("anzahl ← 0",s=>{s.anzahl=0}),loop:F("für i ← 0 bis länge(b) − 1",s=>{s.i=0},s=>s.i<=len(s.b)-1,s=>{s.i++}),cond:C("b[i] < min",s=>s.b[s.i]<s.min),inc:S("anzahl ← anzahl + 1",s=>{s.anzahl++}),out:O("Ausgabe anzahl",s=>s.anzahl)};
+  return{B,prog:[st(B.inp),st(B.init),fo(B.loop,[iff(B.cond,[st(B.inc)])],1),st(B.out)]}},
+ D:()=>({gt:C("b[i] > min",s=>s.b[s.i]>s.min),le:C("b[i] ≤ min",s=>s.b[s.i]<=s.min),addv:S("anzahl ← anzahl + b[i]",s=>{s.anzahl+=s.b[s.i]}),from1:F("für i ← 1 bis länge(b) − 1",s=>{s.i=1},s=>s.i<=len(s.b)-1,s=>{s.i++})}),
+ mut:[["cond","gt"],["cond","le"],["loop","from1"],["inc","addv"]]},
+{id:"avg",lv:2,title:"Durchschnitt",desc:"Das Programm berechnet den Durchschnitt aller Werte der Liste <code>a</code> und gibt ihn aus.",
+ gen:()=>{const a=Array.from({length:R(3,5)},()=>R(1,20));const sm=a.reduce((x,y)=>x+y,0);a[a.length-1]+=(a.length-sm%a.length)%a.length;return{a}},
+ tests:[{a:[2,4,6]},{a:[10]},{a:[1,2,3,4,5,9]}],show:s=>`a = [${s.a.join(", ")}]`,watch:["i","summe"],
+ build(){const B={inp:IN("Eingabe a"),init:S("summe ← 0",s=>{s.summe=0}),loop:F("für i ← 0 bis länge(a) − 1",s=>{s.i=0},s=>s.i<=len(s.a)-1,s=>{s.i++}),add:S("summe ← summe + a[i]",s=>{s.summe+=s.a[s.i]}),div:S("schnitt ← summe / länge(a)",s=>{s.schnitt=s.summe/len(s.a)}),out:O("Ausgabe schnitt",s=>s.schnitt)};
+  return{B,prog:[st(B.inp),st(B.init),fo(B.loop,[st(B.add)],1),st(B.div),st(B.out)]}},
+ D:()=>({over:S("summe ← a[i]",s=>{s.summe=s.a[s.i]}),divm:S("schnitt ← summe / (länge(a) − 1)",s=>{s.schnitt=s.summe/(len(s.a)-1)}),add1:S("summe ← summe + 1",s=>{s.summe+=1}),div2:S("schnitt ← summe / 2",s=>{s.schnitt=s.summe/2})}),
+ mut:[["add","over"],["div","div2"],["add","add1"]]},
+{id:"rabatt",lv:2,title:"Rabattstaffel",desc:"Ab 500 € gibt es 10 % Rabatt, ab 100 € 5 %, darunter keinen. Das Programm gibt den Endpreis aus.",
+ gen:()=>({betrag:R(1,45)*20}),tests:[{betrag:50},{betrag:100},{betrag:250},{betrag:500},{betrag:800}],show:s=>`betrag = ${fmt(s.betrag)}`,watch:[],noIter:1,
+ build(){const B={inp:IN("Eingabe betrag"),c1:C("betrag ≥ 500",s=>s.betrag>=500),r1:S("rabatt ← betrag · 0,1",s=>{s.rabatt=s.betrag*.1}),c2:C("betrag ≥ 100",s=>s.betrag>=100),r2:S("rabatt ← betrag · 0,05",s=>{s.rabatt=s.betrag*.05}),r0:S("rabatt ← 0",s=>{s.rabatt=0}),calc:S("preis ← betrag − rabatt",s=>{s.preis=s.betrag-s.rabatt}),out:O("Ausgabe preis",s=>s.preis)};
+  return{B,prog:[st(B.inp),iff(B.c1,[st(B.r1)],[iff(B.c2,[st(B.r2)],[st(B.r0)])]),st(B.calc),st(B.out)]}},
+ D:()=>({le:C("betrag ≤ 500",s=>s.betrag<=500),gt100:C("betrag > 100",s=>s.betrag>100),plus:S("preis ← betrag + rabatt",s=>{s.preis=s.betrag+s.rabatt}),half:S("rabatt ← betrag · 0,5",s=>{s.rabatt=s.betrag*.5}),fix:S("rabatt ← 0,1",s=>{s.rabatt=.1})}),
+ mut:[["c2","gt100"],["calc","plus"],["c1","le"],["r1","fix"]]},
+{id:"half",lv:2,title:"Halbieren",desc:"Das Programm zählt, wie oft man <code>zahl</code> ganzzahlig halbieren muss, bis sie höchstens 1 ist.",
+ gen:()=>({zahl:R(10,120)}),tests:[{zahl:1},{zahl:8},{zahl:37}],show:s=>`zahl = ${s.zahl}`,watch:["zahl","schritte"],
+ build(){const B={inp:IN("Eingabe zahl"),init:S("schritte ← 0",s=>{s.schritte=0}),cond:C("zahl > 1",s=>s.zahl>1),half:S("zahl ← zahl div 2",s=>{s.zahl=Math.floor(s.zahl/2)}),inc:S("schritte ← schritte + 1",s=>{s.schritte++}),out:O("Ausgabe schritte",s=>s.schritte)};
+  return{B,prog:[st(B.inp),st(B.init),wh(B.cond,[st(B.half),st(B.inc)],1),st(B.out)]}},
+ D:()=>({gt0:C("zahl > 0",s=>s.zahl>0),dbl:S("zahl ← zahl · 2",s=>{s.zahl*=2}),mod:S("zahl ← zahl mod 2",s=>{s.zahl%=2}),one:S("schritte ← 1",s=>{s.schritte=1})}),
+ mut:[["cond","gt0"],["half","mod"],["inc","one"]]},
+{id:"vielf",lv:2,title:"Vielfache ausgeben",desc:"Das Programm gibt alle Zahlen von 1 bis n aus, die durch <code>k</code> teilbar sind.",
+ gen:()=>({n:R(10,25),k:R(2,6)}),tests:[{n:10,k:3},{n:12,k:4},{n:5,k:7}],show:s=>`n = ${s.n}, k = ${s.k}`,watch:["i"],list:1,noIter:1,
+ build(){const B={inp:IN("Eingabe n, k"),loop:F("für i ← 1 bis n",s=>{s.i=1},s=>s.i<=s.n,s=>{s.i++}),cond:C("i mod k = 0",s=>s.i%s.k==0),out:O("Ausgabe i",s=>s.i)};
+  return{B,prog:[st(B.inp),fo(B.loop,[iff(B.cond,[st(B.out)])],1)]}},
+ D:()=>({kmod:C("k mod i = 0",s=>s.k%s.i==0),one:C("i mod k = 1",s=>s.i%s.k==1),outk:O("Ausgabe k",s=>s.k),short:F("für i ← 1 bis n − 1",s=>{s.i=1},s=>s.i<=s.n-1,s=>{s.i++})}),
+ mut:[["cond","kmod"],["out","outk"],["loop","short"]]},
+{id:"quer",lv:3,title:"Quersumme",desc:"Das Programm berechnet die Quersumme von <code>zahl</code> (Summe aller Ziffern) und gibt sie aus.",
+ gen:()=>({zahl:R(100,99999)}),tests:[{zahl:7},{zahl:405},{zahl:1234}],show:s=>`zahl = ${s.zahl}`,watch:["zahl","summe"],
+ build(){const B={inp:IN("Eingabe zahl"),init:S("summe ← 0",s=>{s.summe=0}),cond:C("zahl > 0",s=>s.zahl>0),add:S("summe ← summe + zahl mod 10",s=>{s.summe+=s.zahl%10}),cut:S("zahl ← zahl div 10",s=>{s.zahl=Math.floor(s.zahl/10)}),out:O("Ausgabe summe",s=>s.summe)};
+  return{B,prog:[st(B.inp),st(B.init),wh(B.cond,[st(B.add),st(B.cut)],1),st(B.out)]}},
+ D:()=>({adddiv:S("summe ← summe + zahl div 10",s=>{s.summe+=Math.floor(s.zahl/10)}),modcut:S("zahl ← zahl mod 10",s=>{s.zahl%=10}),gt9:C("zahl > 9",s=>s.zahl>9),add1:S("summe ← summe + 1",s=>{s.summe++})}),
+ mut:[["cond","gt9"],["add","adddiv"],["cut","modcut"],["add","add1"]]},
+{id:"ggt",lv:3,title:"Größter gemeinsamer Teiler",desc:"Das Programm berechnet den ggT von <code>a</code> und <code>b</code> nach Euklid (Subtraktion) und gibt ihn aus.",
+ gen:()=>{const g=R(2,9);let x=R(2,9),y=R(2,9);while(y==x)y=R(2,9);return{a:g*x,b:g*y}},tests:[{a:12,b:18},{a:7,b:7},{a:9,b:4},{a:20,b:8}],show:s=>`a = ${s.a}, b = ${s.b}`,watch:["a","b"],
+ build(){const B={inp:IN("Eingabe a, b"),cond:C("a ≠ b",s=>s.a!=s.b),cmp:C("a > b",s=>s.a>s.b),suba:S("a ← a − b",s=>{s.a-=s.b}),subb:S("b ← b − a",s=>{s.b-=s.a}),out:O("Ausgabe a",s=>s.a)};
+  return{B,prog:[st(B.inp),wh(B.cond,[iff(B.cmp,[st(B.suba)],[st(B.subb)])],1),st(B.out)]}},
+ D:()=>({eq:C("a = b",s=>s.a==s.b),lt:C("a < b",s=>s.a<s.b),dec:S("a ← a − 1",s=>{s.a--}),swap:S("b ← a − b",s=>{s.b=s.a-s.b})}),
+ mut:[["cmp","lt"],["cond","eq"],["subb","swap"]]},
+{id:"lagerzu",lv:3,title:"Monate bis zum Ziel",desc:"Ein Lager hat <code>bestand</code> Stück, jeden Monat kommen <code>zuwachs</code> dazu. Das Programm zählt die Monate, bis das Ziel erreicht ist. Mindestens ein Monat wird immer gezählt (fußgesteuerte Schleife).",
+ gen:()=>{const b=R(2,20)*10;return{bestand:b,ziel:b+R(3,15)*10,zuwachs:pick([15,20,25,30,40])}},tests:[{bestand:100,ziel:160,zuwachs:20},{bestand:50,ziel:40,zuwachs:15},{bestand:0,ziel:100,zuwachs:30}],show:s=>`bestand = ${s.bestand}, ziel = ${s.ziel}, zuwachs = ${s.zuwachs}`,watch:["bestand","monate"],
+ build(){const B={inp:IN("Eingabe bestand, ziel, zuwachs"),init:S("monate ← 0",s=>{s.monate=0}),add:S("bestand ← bestand + zuwachs",s=>{s.bestand+=s.zuwachs}),inc:S("monate ← monate + 1",s=>{s.monate++}),cond:C("bestand < ziel",s=>s.bestand<s.ziel),out:O("Ausgabe monate",s=>s.monate)};
+  return{B,prog:[st(B.inp),st(B.init),dw(B.cond,[st(B.add),st(B.inc)],1),st(B.out)]}},
+ D:()=>({gt:C("bestand > ziel",s=>s.bestand>s.ziel),le:C("bestand ≤ ziel",s=>s.bestand<=s.ziel),sub:S("bestand ← bestand − zuwachs",s=>{s.bestand-=s.zuwachs}),dec:S("monate ← monate − 1",s=>{s.monate--})}),
+ mut:[["cond","le"],["cond","gt"],["inc","dec"]]}];
+
+/* ---------- Interpreter ---------- */
+function exec(prog,inp,watch){
+  const s=JSON.parse(JSON.stringify(inp));s.out=[];let steps=0,iters=0;const tr=[];
+  const tick=()=>{if(++steps>4000)throw new Error("loop")};
+  const snap=nd=>{if(nd.main){iters++;if(watch)tr.push(watch.map(v=>s[v]))}};
+  const run=list=>{for(const nd of list)node(nd)};
+  function node(nd){tick();
+    if(nd.n=="s")nd.b.run(s);
+    else if(nd.n=="if")run(nd.b.test(s)?nd.t:nd.f);
+    else if(nd.n=="while")while(nd.b.test(s)){tick();run(nd.body);snap(nd)}
+    else if(nd.n=="do")do{tick();run(nd.body);snap(nd)}while(nd.b.test(s));
+    else{nd.b.init(s);while(nd.b.cond(s)){tick();run(nd.body);snap(nd);nd.b.step(s)}}}
+  try{run(prog);return{out:s.out,iters,tr}}catch(e){return{loop:true,out:s.out,iters,tr}}}
+function sub(list,map){return list.map(nd=>{const c={...nd,b:map.get(nd.b)||nd.b};
+  if(nd.t)c.t=sub(nd.t,map);if(nd.f)c.f=sub(nd.f,map);if(nd.body)c.body=sub(nd.body,map);return c})}
+const outTxt=r=>r.loop?"keine Ausgabe (Endlosschleife)":!r.out.length?"keine Ausgabe":r.out.some(v=>!Number.isFinite(v))?"einen ungültigen Wert (eine Variable hat keinen Startwert)":r.out.map(fmt).join(", ");
+const same=(a,b)=>!a.loop&&!b.loop&&a.out.length==b.out.length&&a.out.every((v,i)=>Math.abs(v-b.out[i])<1e-6);
+
+/* ---------- Darstellung Struktogramm / Pseudocode ---------- */
+const IFSVG=`<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0 L50 100 L100 0" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+function hdrTxt(nd){return nd.n=="while"||nd.n=="do"?"solange "+nd.b.t:nd.b.t}
+function draw(list,o){let uid=0;
+  function lbl(nd,prefix){if(o.slotOf&&o.slotOf.has(nd.b)){const j=o.slotOf.get(nd.b),f=o.fill[j];
+      return `${prefix?prefix:""}<button class="slot${f?"":" empty"}${o.cur===j?" cur":""}${o.mark?" "+(o.mark[j]?"okS":"badS"):""}" data-slot="${j}" aria-label="Lücke ${j+1}: ${KIND[nd.b.k]}${f?", belegt mit "+esc(f.t):", leer"}">${f?esc(f.t):(j+1)+" · "+KIND[nd.b.k]}</button>`}
+    return esc(prefix?prefix+nd.b.t:nd.b.t)}
+  function attrs(){const id=uid++;return o.pick?` class-pick data-uid="${id}" tabindex="0" role="button"`:` data-uid="${id}"`}
+  function seq(l){return `<div class="ns-seq">${l.length?l.map(nd).join(""):`<div class="ns-empty">∅</div>`}</div>`}
+  function nd(x){
+    if(x.n=="s"){const a=attrs();return `<div class="ns-s${o.pick?" pickable":""}"${a}>${lbl(x)}</div>`}
+    if(x.n=="if"){const a=attrs();return `<div><div class="ns-ifh${o.pick?" pickable":""}"${a}>${IFSVG}<div class="c">${lbl(x)}</div><span class="y">ja</span><span class="n">nein</span></div><div class="ns-cols"><div>${seq(x.t)}</div><div>${seq(x.f)}</div></div></div>`}
+    if(x.n=="do"){const body=seq(x.body);const a=attrs();return `<div><div class="ns-lb"><div class="bar"></div><div>${body}</div></div><div class="ns-lf${o.pick?" pickable":""}"${a}>${lbl(x,"solange ")}</div></div>`}
+    const a=attrs();return `<div><div class="ns-lh${o.pick?" pickable":""}"${a}>${lbl(x,x.n=="while"?"solange ":"")}</div><div class="ns-lb"><div class="bar"></div><div>${seq(x.body)}</div></div></div>`}
+  return `<div class="ns" role="figure" aria-label="Struktogramm">${seq(list).replace(/ class-pick/g,"")}</div>`}
+function uidOf(list,target){let uid=0,found=-1;
+  const walk=l=>{for(const x of l){if(x.n=="do"){walk(x.body);if(x.b===target)found=uid;uid++;continue}
+    if(x.b===target)found=uid;uid++;if(x.t){walk(x.t);walk(x.f)}if(x.body)walk(x.body)}};walk(list);return found}
+function pseudo(list,ind=""){return list.map(x=>{
+  if(x.n=="s")return ind+x.b.t;
+  if(x.n=="if")return `${ind}WENN ${x.b.t} DANN\n${pseudo(x.t,ind+"  ")}${x.f.length?`\n${ind}SONST\n${pseudo(x.f,ind+"  ")}`:""}\n${ind}ENDE WENN`;
+  if(x.n=="while")return `${ind}SOLANGE ${x.b.t}\n${pseudo(x.body,ind+"  ")}\n${ind}ENDE SOLANGE`;
+  if(x.n=="do")return `${ind}WIEDERHOLE\n${pseudo(x.body,ind+"  ")}\n${ind}SOLANGE ${x.b.t}`;
+  return `${ind}${x.b.t.replace(/^für/,"FÜR").replace(" bis "," BIS ")}\n${pseudo(x.body,ind+"  ")}\n${ind}ENDE FÜR`}).join("\n")}
+function traceTable(t,r,inp){if(!t.watch.length||!r.tr.length)return "";
+  return `<div class="tableWrap"><table class="trace"><tr><th>Durchlauf</th>${t.watch.map(v=>`<th>${v}</th>`).join("")}</tr>${r.tr.map((row,i)=>`<tr><td>${i+1}</td>${row.map(v=>`<td>${fmt(v)}</td>`).join("")}</tr>`).join("")}</table></div><p class="hint" style="text-align:left">Werte jeweils am Ende eines Schleifendurchlaufs.</p>`}
+
+/* ---------- Aufgaben ---------- */
+function tplFor(lv){return pick(T.filter(t=>t.lv<=lv))}
+function genPuzzle(lv){
+  const t=tplFor(lv),{B,prog}=t.build(),D=t.D();
+  const cand=Object.values(B).filter(b=>!b.fixed);
+  const nSlots=Math.min(cand.length,lv==1?2:lv==2?3:lv==3?R(3,4):4);
+  const slots=shuffle(cand).slice(0,nSlots).sort((a,b)=>uidOf(prog,a)-uidOf(prog,b));
+  const dis=shuffle(Object.values(D).filter(d=>!slots.some(b=>b.t==d.t))).slice(0,lv==1?1:lv==2?2:3);
+  const ref=t.tests.map(x=>exec(prog,x));
+  return{type:"puzzle",tag:"Puzzle",t,prog,slots,palette:shuffle([...slots,...dis]),ref,
+    text:`<b>${t.title}.</b> ${t.desc}`,ask:"Fülle die Lücken: Lücke anklicken, dann den passenden Baustein. Geprüft wird, ob dein Programm mit Testwerten das Richtige ausgibt."}}
+function genTrace(lv){
+  const t=tplFor(lv),{prog}=t.build();let inp,r;
+  for(let k=0;k<30;k++){inp=t.gen();r=exec(prog,inp,t.watch);if(!r.loop&&(t.list?r.out.length>=1:r.out.length==1))break}
+  const iterQ=!t.noIter&&Math.random()<.35&&r.iters>0;
+  let ask,ans,kind;
+  if(t.list){ask="Welche Zahlen gibt das Programm aus? (mit Leerzeichen oder Komma trennen)";ans=r.out;kind="list"}
+  else if(iterQ){ask="Wie oft wird der Schleifenrumpf durchlaufen?";ans=r.iters;kind="num"}
+  else{ask="Was gibt das Programm aus?";ans=r.out[0];kind="num"}
+  return{type:"trace",tag:"Schreibtischtest",t,prog,inp,r,ask,ans,kind,iterQ,text:`<b>${t.title}.</b> ${t.desc}`}}
+function genBug(lv){
+  const t=tplFor(Math.max(lv,2)),{B,prog}=t.build(),D=t.D();
+  const [name,dk]=pick(t.mut),wrong=D[dk],map=new Map([[B[name],wrong]]);
+  const bad=sub(prog,map);const ref=t.tests.map(x=>exec(prog,x)),got=t.tests.map(x=>exec(bad,x));
+  const ti=got.findIndex((g,i)=>!same(g,ref[i]));
+  return{type:"bug",tag:"Fehlersuche",t,prog,bad,right:B[name],wrong,uid:uidOf(bad,wrong),ex:{inp:t.tests[ti],got:got[ti],ref:ref[ti]},
+    text:`<b>${t.title}.</b> ${t.desc}`,ask:"In diesem Struktogramm steckt genau ein Fehler. Klicke den fehlerhaften Block an."}}
+const QUIZ=[
+ {q:"Welche Schleife wird auf jeden Fall mindestens einmal durchlaufen?",a:"Die fußgesteuerte Schleife (wiederhole … solange)",w:["Die kopfgesteuerte Schleife (solange …)","Die Zählschleife (für …)","Keine, das hängt immer von der Bedingung ab"],e:"Die fußgesteuerte Schleife prüft die Bedingung erst am Ende, der Rumpf läuft also mindestens einmal."},
+ {q:"Wann prüft eine kopfgesteuerte Schleife ihre Bedingung?",a:"Vor jedem Durchlauf",w:["Nach jedem Durchlauf","Nur einmal am Anfang","Nur wenn ein Fehler auftritt"],e:"Kopfgesteuert = Bedingung oben im Kopf, vor jedem Durchlauf. Ist sie gleich am Anfang falsch, läuft der Rumpf kein einziges Mal."},
+ {q:"Wann verwendet man typischerweise eine Zählschleife?",a:"Wenn die Anzahl der Durchläufe vorher feststeht",w:["Wenn man auf eine Benutzereingabe wartet","Wenn die Schleife mindestens einmal laufen muss","Wenn zwei Fälle unterschieden werden"],e:"Beispiel: alle Elemente einer Liste durchgehen, für i ← 0 bis länge(a) − 1."},
+ {q:"Wie heißt das Struktogramm nach seinen Erfindern?",a:"Nassi-Shneiderman-Diagramm",w:["Ishikawa-Diagramm","Gantt-Diagramm","Entity-Relationship-Diagramm"],e:"Struktogramme wurden von Isaac Nassi und Ben Shneiderman entwickelt (DIN 66261)."},
+ {q:"Was ist ein Schreibtischtest?",a:"Man geht das Programm von Hand mit Testwerten durch und notiert die Variablenwerte in einer Tabelle",w:["Ein automatischer Test auf dem Server","Ein Test der Bildschirmergonomie","Das Kompilieren ohne Fehlermeldung"],e:"Beim Schreibtischtest „spielt“ man den Computer und füllt eine Wertetabelle aus."},
+ {q:"Was ergibt 17 mod 5?",a:"2",w:["3","3,4","12"],e:"mod liefert den Rest der ganzzahligen Division: 17 = 3 · 5 + 2."},
+ {q:"Was ergibt 17 div 5?",a:"3",w:["2","3,4","85"],e:"div ist die ganzzahlige Division ohne Rest: 17 div 5 = 3."},
+ {q:"Woran erkennt man mit mod, ob eine Zahl gerade ist?",a:"zahl mod 2 = 0",w:["zahl div 2 = 0","zahl mod 2 = 1","zahl / 2 = 1"],e:"Gerade Zahlen lassen bei Division durch 2 keinen Rest."},
+ {q:"Was ist eine typische Ursache für eine Endlosschleife?",a:"Die Bedingung wird nie falsch, z. B. weil die Zählvariable nicht verändert wird",w:["Die Schleife hat zu viele Anweisungen","Es wird eine Zählschleife benutzt","Die Ausgabe steht nach der Schleife"],e:"In einer solange-Schleife muss im Rumpf etwas passieren, das die Bedingung irgendwann falsch macht."},
+ {q:"Welches Struktogramm-Element passt, wenn eine Variable mit vielen festen Werten verglichen wird (z. B. Monat 1 bis 12)?",a:"Fallauswahl (Mehrfachverzweigung)",w:["Zählschleife","Fußgesteuerte Schleife","Einfache Anweisung"],e:"Die Fallauswahl (switch/case) hat für jeden Wert einen eigenen Zweig, oft mit „sonst“-Zweig."},
+ {q:"Wofür steht im UML-Aktivitätsdiagramm die Raute?",a:"Verzweigung bzw. Zusammenführung",w:["Startknoten","Parallele Ausführung","Eine Aktion"],e:"An einer Raute geht es abhängig von einer Bedingung (in eckigen Klammern) weiter."},
+ {q:"Was ist im UML-Aktivitätsdiagramm ein ausgefüllter schwarzer Kreis?",a:"Der Startknoten",w:["Der Endknoten","Eine Verzweigung","Ein Objekt"],e:"Der Endknoten ist ein Kreis mit Punkt darin („Bullauge“)."},
+ {q:"Wofür steht im UML-Aktivitätsdiagramm ein dicker schwarzer Balken?",a:"Gabelung oder Vereinigung für parallele Abläufe",w:["Ende der Aktivität","Eine Schleife","Eine Fehlermeldung"],e:"Am Gabelungsbalken (Fork) teilt sich der Ablauf in parallele Stränge, am Vereinigungsbalken (Join) laufen sie wieder zusammen."},
+ {q:"Welcher Datentyp passt für einen Artikelpreis wie 19,99?",a:"Gleitkomma- bzw. Dezimalzahl (float/decimal)",w:["Ganzzahl (integer)","Wahrheitswert (boolean)","Einzelnes Zeichen (char)"],e:"Preise haben Nachkommastellen. Für Geld nimmt man in der Praxis oft decimal, um Rundungsfehler zu vermeiden."},
+ {q:"Welcher Datentyp passt für „Kunde ist Stammkunde“?",a:"Wahrheitswert (boolean)",w:["Zeichenkette (string)","Ganzzahl (integer)","Gleitkommazahl (float)"],e:"Es gibt nur zwei Zustände: wahr oder falsch."},
+ {q:"Welcher Datentyp passt für eine Postleitzahl wie 01067?",a:"Zeichenkette (string)",w:["Ganzzahl (integer)","Gleitkommazahl (float)","Wahrheitswert (boolean)"],e:"Mit einer Postleitzahl rechnet man nicht, und als Zahl ginge die führende 0 verloren."},
+ {q:"Eine Liste hat 6 Elemente, der erste Index ist 0. Welchen Index hat das letzte Element?",a:"5",w:["6","7","0"],e:"Indizes 0 bis 5 sind sechs Elemente, allgemein: letzter Index = länge(a) − 1."},
+ {q:"Was bedeutet der Pfeil in „summe ← summe + i“?",a:"Zuweisung: der Wert rechts wird in die Variable links geschrieben",w:["Vergleich, ob beide Seiten gleich sind","Ausgabe auf dem Bildschirm","Sprung zu einer anderen Zeile"],e:"Erst wird rechts gerechnet, dann das Ergebnis in summe gespeichert."}];
+function genQuiz(){if(G.usedQuiz.length>=QUIZ.length)G.usedQuiz=[];let i;do{i=R(0,QUIZ.length-1)}while(G.usedQuiz.includes(i));G.usedQuiz.push(i);
+  const it=QUIZ[i],opts=shuffle([it.a,...it.w]);return{type:"mc",tag:"Wissen",text:it.q,ask:"",opts,ans:opts.indexOf(it.a),e:it.e}}
+
+/* ---------- Spielzustand ---------- */
+let G={mode:"idle",lives:3,score:0,streak:0,level:1,solved:0,Q:null,done:true,topic:"all",usedQuiz:[]};
+const POOL={1:["puzzle","puzzle","trace","trace","quiz"],2:["puzzle","puzzle","trace","trace","bug","bug","quiz"]};
+const TOP={puzzle:["puzzle"],trace:["trace"],bug:["bug"],quiz:["quiz"],all:null};
+const GEN={puzzle:genPuzzle,trace:genTrace,bug:genBug,quiz:genQuiz};
+let lastType="";
+function newQ(){const lv=G.mode=="rush"?G.level:Math.min(4,1+Math.floor(G.solved/3));
+  const pool=(G.mode=="train"&&TOP[G.topic])||POOL[Math.min(2,lv)];
+  let ty;do{ty=pick(pool)}while(pool.length>1&&ty==lastType&&Math.random()<.6);lastType=ty;
+  G.Q=GEN[ty](lv);G.done=false;render()}
+
+function render(){const Q=G.Q;$("tag").textContent=Q.tag;$("qText").innerHTML=Q.text;$("ask").innerHTML=Q.ask;
+  $("inputs").textContent=Q.type=="trace"?"Eingabe: "+Q.t.show(Q.inp):"";$("fb").textContent="";$("fb").className="";$("sol").style.display="none";$("sol").innerHTML="";
+  const A=$("area");
+  if(Q.type=="puzzle"){Q.fill=Q.slots.map(()=>null);Q.cur=0;Q.slotOf=new Map(Q.slots.map((b,j)=>[b,j]));drawPuzzle();acts([["Prüfen",check],["Leeren",()=>{Q.fill=Q.slots.map(()=>null);Q.cur=0;drawPuzzle()},"ghost"]])}
+  else if(Q.type=="trace"){A.innerHTML=draw(Q.prog,{})+`<form class="ans" id="form"><input id="inp" autocomplete="off" inputmode="${Q.kind=="list"?"text":"decimal"}" aria-label="Antwort"><button>Prüfen</button></form>`;
+    $("form").addEventListener("submit",e=>{e.preventDefault();if(!G.done)check()});acts([]);setTimeout(()=>$("inp").focus(),30)}
+  else if(Q.type=="bug"){A.innerHTML=draw(Q.bad,{pick:true});
+    A.querySelectorAll("[data-uid]").forEach(el=>{const go=()=>{if(!G.done)check(+el.dataset.uid)};el.addEventListener("click",go);el.addEventListener("keydown",e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();go()}})});acts([])}
+  else{A.innerHTML=`<div class="mc">${Q.opts.map((o,i)=>`<button data-i="${i}"><span class="k">${i+1}</span>${esc(o)}</button>`).join("")}</div>`;
+    A.querySelectorAll(".mc button").forEach(b=>b.addEventListener("click",()=>{if(!G.done)check(+b.dataset.i)}));acts([])}
+  hud()}
+function drawPuzzle(mark){const Q=G.Q,A=$("area");
+  A.innerHTML=draw(Q.prog,{slotOf:Q.slotOf,fill:Q.fill,cur:G.done?null:Q.cur,mark})+
+    `<div class="palette">${Q.palette.map((b,i)=>`<button class="blk${Q.fill.includes(b)?" used":""}" data-p="${i}"${G.done?" disabled":""}><small>${KIND[b.k]}</small>${esc(b.t)}</button>`).join("")}</div>`+
+    (G.done?"":`<p class="hint">Ausgewählt: Lücke ${Q.cur+1} (${KIND[Q.slots[Q.cur].k]})</p>`);
+  A.querySelectorAll("[data-slot]").forEach(el=>el.addEventListener("click",()=>{if(G.done)return;const j=+el.dataset.slot;if(Q.cur===j&&Q.fill[j]){Q.fill[j]=null}Q.cur=j;drawPuzzle()}));
+  A.querySelectorAll("[data-p]").forEach(el=>el.addEventListener("click",()=>{if(G.done)return;const b=Q.palette[+el.dataset.p];
+    const k=Q.fill.indexOf(b);if(k>=0){Q.fill[k]=null;Q.cur=k;drawPuzzle();return}
+    if(b.k!=Q.slots[Q.cur].k){const alt=Q.slots.findIndex((s,j)=>s.k==b.k&&!Q.fill[j]);if(alt<0){$("fb").className="no";$("fb").textContent=`Das ist eine ${KIND[b.k]}. Die gewählte Lücke braucht eine ${KIND[Q.slots[Q.cur].k]}.`;return}Q.cur=alt}
+    Q.fill[Q.cur]=b;$("fb").textContent="";const nx=Q.fill.findIndex(f=>!f);if(nx>=0)Q.cur=nx;drawPuzzle()}))}
+function acts(list){$("acts").innerHTML="";list.forEach(([t,f,c])=>{const b=document.createElement("button");b.textContent=t;if(c=="ghost")b.className="ghost";b.addEventListener("click",f);$("acts").appendChild(b)})}
+function parseNum(s){s=String(s).trim().replace(/[^\d,.\-]/g,"");if(!s)return NaN;if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,"");return Number(s)}
+function solBlock(prog,extra){return `${extra||""}<p><b>Lösung als Pseudocode:</b></p><pre>${esc(pseudo(prog))}</pre>`}
+
+function check(arg){const Q=G.Q;let ok=false,msg="",sol="";
+  if(Q.type=="puzzle"){
+    if(Q.fill.some(f=>!f)){$("fb").className="no";$("fb").textContent="Es sind noch Lücken frei.";return}
+    const mine=sub(Q.prog,new Map(Q.slots.map((b,j)=>[b,Q.fill[j]])));
+    const fails=Q.t.tests.map((x,i)=>({x,got:exec(mine,x),ref:Q.ref[i]})).filter(z=>!same(z.got,z.ref));
+    ok=!fails.length;
+    if(!ok){const z=fails[0];msg=`Test mit ${Q.t.show(z.x)}: dein Programm liefert ${outTxt(z.got)}, richtig wäre ${outTxt(z.ref)}.`}
+    G.done=true;drawPuzzle(Q.fill.map((f,j)=>f.t==Q.slots[j].t||ok));
+    sol=solBlock(Q.prog,ok?`<p>Dein Programm hat alle ${Q.t.tests.length} Tests bestanden.</p>`:"");
+  }else if(Q.type=="trace"){
+    const raw=$("inp").value;
+    if(Q.kind=="list"){const v=raw.split(/[\s,;]+/).filter(Boolean).map(Number);if(!v.length||v.some(isNaN)){$("fb").className="no";$("fb").textContent="Bitte Zahlen eingeben.";return}
+      ok=v.length==Q.ans.length&&v.every((x,i)=>x==Q.ans[i]);if(!ok)msg=`Richtig wäre: ${Q.ans.join(", ")}.`}
+    else{const v=parseNum(raw);if(isNaN(v)){$("fb").className="no";$("fb").textContent="Bitte eine Zahl eingeben.";return}
+      ok=Math.abs(v-Q.ans)<.005;if(!ok)msg=`Richtig wäre ${fmt(Q.ans)}.`}
+    $("inp").disabled=true;G.done=true;
+    sol=traceTable(Q.t,Q.r,Q.inp)+`<p>${Q.iterQ?`Der Rumpf läuft <b>${Q.r.iters}-mal</b>. `:""}Ausgabe: <b>${outTxt(Q.r)}</b></p>`+`<p><b>Als Pseudocode:</b></p><pre>${esc(pseudo(Q.prog))}</pre>`;
+  }else if(Q.type=="bug"){
+    ok=arg===Q.uid;G.done=true;
+    $("area").querySelectorAll("[data-uid]").forEach(el=>{const u=+el.dataset.uid;if(u===Q.uid)el.classList.add("hitB");else if(u===arg)el.classList.add("missB")});
+    if(!ok)msg="Grün markiert ist der fehlerhafte Block.";
+    sol=`<p>Falsch: <code>${esc(Q.wrong.t)}</code>, richtig wäre <code>${esc(Q.right.t)}</code>.</p><p>Beispiel mit ${Q.t.show(Q.ex.inp)}: das fehlerhafte Programm liefert ${outTxt(Q.ex.got)}, richtig wäre ${outTxt(Q.ex.ref)}.</p>`+solBlock(Q.prog);
+  }else{ok=arg==Q.ans;G.done=true;$("area").querySelectorAll(".mc button").forEach((b,i)=>{if(i==Q.ans)b.classList.add("hit");else if(i==arg)b.classList.add("miss")});
+    if(!ok)msg="Die richtige Antwort ist grün markiert.";sol=`<p>${Q.e}</p>`}
+  if(ok){G.streak++;G.solved++;const lv=G.mode=="rush"?G.level:1,pts=(100+25*(lv-1))*combo();G.score+=pts;pop("+"+pts);
+    $("fb").className="ok";$("fb").textContent=pick(["Läuft!","Richtig!","Sauber programmiert.","Kompiliert ohne Fehler."]);
+    if(G.mode=="rush"){const nl=Math.min(4,1+Math.floor(G.solved/3));if(nl>G.level){G.level=nl;setTimeout(()=>pop("Level "+nl),500)}}}
+  else{G.streak=0;$("fb").className="no";$("fb").textContent="Leider falsch. "+msg;if(G.mode=="rush")G.lives--}
+  $("sol").innerHTML=sol;$("sol").style.display=ok&&G.mode=="rush"?"none":"block";
+  const out=G.mode=="rush"&&G.lives<=0;
+  acts(out?[["Auswertung",gameOver]]:[["Weiter",newQ],...(ok&&G.mode=="rush"?[["Lösung zeigen",()=>{$("sol").style.display="block"},"ghost"]]:[])]);
+  hud();setTimeout(()=>$("acts").querySelector("button")?.focus(),30)}
+function combo(){return Math.min(5,1+Math.floor(G.streak/2))}
+function hud(){$("vScore").textContent=G.score;$("vCombo").textContent="×"+combo();$("vLevel").textContent=G.mode=="rush"?G.level:G.mode=="train"?"∞":"–";
+  $("vLives").textContent=G.mode=="rush"?"♥".repeat(Math.max(0,G.lives))+"♡".repeat(3-Math.max(0,G.lives)):"∞"}
+function pop(t){const p=$("pop");p.textContent=t;p.classList.remove("go");void p.offsetWidth;p.classList.add("go")}
+
+function startRush(){G.mode="rush";G.lives=3;G.score=0;G.streak=0;G.level=1;G.solved=0;G.usedQuiz=[];hideOver();newQ()}
+function startTrain(t){G.mode="train";G.topic=t;G.lives=3;G.score=0;G.streak=0;G.level=1;G.solved=0;G.usedQuiz=[];hideOver();newQ()}
+function gameOver(){setTimeout(()=>window.Arcade&&Arcade.gameOver("struktogramm",G.score),0);G.mode="over";const nb=G.score>best;if(nb){best=G.score;try{localStorage.setItem("sp-best",best)}catch(e){}}
+  const r=G.score>=4000?"Algorithmen-Architekt":G.score>=2200?"Code-Profi":G.score>=900?"Solider Programmierer":"Endlosschleife";
+  showOver(`<h2>Programm beendet</h2><div class="big">${G.score} Pkt</div><p>${G.solved} Aufgaben gelöst, Level ${G.level}.${nb?" Neuer Rekord!":` Rekord: ${best}`}</p><p>Rang: <b>${r}</b></p><div id="lb"></div><div class="btns"><button id="oRush">Nochmal</button><button class="ghost" id="oMenu">Menü</button></div>`)}
+function menu(){G.mode="idle";hud();showOver(`<h2>Struktogramme wie in der AP1</h2><p>Lücken mit Anweisungen, Bedingungen und Schleifenköpfen füllen, Schreibtischtests machen, Fehler finden. Deine Lösung wird mit Testwerten <b>ausgeführt</b>, jede richtige Variante zählt.</p>
+  <p><b>Rush:</b> 3 Leben, jede falsche Antwort kostet eins. Alle 3 richtigen Antworten steigt das Level: mehr Lücken, mehr Ablenkungen, Fehlersuche, Verzweigungen in Schleifen.${best?` Rekord: <b>${best}</b>`:""}</p>
+  <div class="btns"><button id="oRush">Rush starten</button></div>
+  <p style="margin-top:16px"><b>Training</b> ohne Leben, mit Lösung nach jeder Aufgabe:</p>
+  <div class="btns"><button class="ghost" data-t="puzzle">Puzzle</button><button class="ghost" data-t="trace">Schreibtischtest</button><button class="ghost" data-t="bug">Fehlersuche</button><button class="ghost" data-t="quiz">Wissen</button><button class="ghost" data-t="all">Alles gemischt</button></div>`)}
+function showOver(h){$("overIn").innerHTML=h;$("over").style.display="flex";$("oRush")?.addEventListener("click",startRush);$("oMenu")?.addEventListener("click",menu);
+  $("overIn").querySelectorAll("[data-t]").forEach(b=>b.addEventListener("click",()=>startTrain(b.dataset.t)));$("overIn").querySelector("button")?.focus()}
+function hideOver(){$("over").style.display="none"}
+$("bMenu").addEventListener("click",menu);
+document.addEventListener("keydown",e=>{if(!G.Q||G.done||$("over").style.display=="flex")return;if(G.Q.type=="mc"&&/^[1-4]$/.test(e.key))check(+e.key-1)});
+menu();
+</script>
+<script src="shared/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="shared/arcade.js"></script>
+</body>
+</html>

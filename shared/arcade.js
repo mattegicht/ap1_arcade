@@ -9,7 +9,8 @@
     "watt-the-cost": "Watt the Cost?",
     "phishing-or-not": "Phishing or Not?",
     "sql-dungeon": "SQL Dungeon",
-    "backup-bunker": "Backup Bunker"
+    "backup-bunker": "Backup Bunker",
+    "struktogramm": "Struktogramm-Puzzle"
   };
   var cfg = window.ARCADE_CONFIG || {};
   var sb = null, user = null, profile = null, pending = null, listeners = [];

@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AP1 Arcade</title>
-<meta name="claude:search" content="Startseite einer Sammlung von sieben Lernspielen für die IT-Abschlussprüfung Teil 1: Kritischer Pfad Rush (Netzplan und Gantt), Subnet Sniper (IP-Adressen und Subnetting), RAID Stack (RAID-Level und Kapazität) Watt the Cost? (Prüfungsrechnungen) Phishing or Not? (Phishing erkennen) SQL Dungeon (SQL-Abfragen) und Backup Bunker (Datensicherung). Sieben große Spielkarten im Stil des jeweiligen Spiels, wie ein Spielhallen-Menü, mit Themen und Übungsplan.">
+<meta name="claude:search" content="Startseite einer Sammlung von acht Lernspielen für die IT-Abschlussprüfung Teil 1: Kritischer Pfad Rush (Netzplan und Gantt), Subnet Sniper (IP-Adressen und Subnetting), RAID Stack (RAID-Level und Kapazität) Watt the Cost? (Prüfungsrechnungen) Phishing or Not? (Phishing erkennen) SQL Dungeon (SQL-Abfragen) Backup Bunker (Datensicherung) und Struktogramm-Puzzle (Algorithmen). Acht große Spielkarten im Stil des jeweiligen Spiels, wie ein Spielhallen-Menü, mit Themen und Übungsplan.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=Schibsted+Grotesk:wght@800&family=Chakra+Petch:wght@700&family=Barlow+Condensed:wght@700&family=Black+Ops+One&family=Chakra+Petch:wght@700&family=Pixelify+Sans:wght@700&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=Schibsted+Grotesk:wght@800&family=Chakra+Petch:wght@700&family=IBM+Plex+Sans:wght@700&family=IBM+Plex+Mono:wght@500;600&family=Barlow+Condensed:wght@700&family=Black+Ops+One&family=Chakra+Petch:wght@700&family=Pixelify+Sans:wght@700&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: playful arcade lobby, but tells you plainly what each game trains for the exam
    IDEA: a game-hall select screen where each cabinet keeps its own game's livery
@@ -41,7 +41,8 @@ header p{max-width:46ch;margin:0;color:var(--mute);font-size:17px}
 .p3{--b:#191c22;--c:#e9edf2;--a:#f5a524;--ac:#1a1205;border:1px solid #2e333c}.p3 h2{font-family:"Chakra Petch",sans-serif}
 .p4{--b:#ffcc00;--c:#151515;--a:#151515;--ac:#ffcc00}.p4 h2{font-family:"Barlow Condensed",sans-serif;font-size:clamp(34px,4vw,46px)}
 .p5{--b:#fff;--c:#14171c;--a:#d62f2f;--ac:#fff;}.p5 h2{font-family:"Black Ops One",sans-serif;font-weight:400}.p5 h2 span{color:#2457c5}
-.p7{--b:#1c1e21;--c:#ecebe6;--a:#ffd400;--ac:#17181a;border:1px solid #34363b;grid-column:1/-1}.p7 h2{font-family:"Chakra Petch",sans-serif;color:#ffd400}
+.p7{--b:#1c1e21;--c:#ecebe6;--a:#ffd400;--ac:#17181a;border:1px solid #34363b}.p7 h2{font-family:"Chakra Petch",sans-serif;color:#ffd400}
+.p8{--b:#eef1f5;--c:#1b2a4a;--a:#1b2a4a;--ac:#fff;background-image:linear-gradient(#dfe6f0 1px,transparent 1px),linear-gradient(90deg,#dfe6f0 1px,transparent 1px);background-size:20px 20px}.p8 h2{font-family:"IBM Plex Sans",sans-serif}
 .p6{--b:#1e1d23;--c:#ecebef;--a:#ff9f1c;--ac:#1b1206;border:1px solid #38353f}.p6 h2{font-family:"Pixelify Sans",sans-serif;color:#ff9f1c}
 .lbs{margin-top:clamp(28px,4vw,48px);border-top:1px solid var(--line);padding-top:24px}
 .lbs h3{font:700 26px/1.1 "Space Grotesk",sans-serif;margin:0 0 12px}
@@ -66,7 +67,7 @@ footer{margin-top:28px;color:var(--mute);font-size:13px}
 <div class="wrap">
 <header>
   <h1>AP1 <span>Arcade</span></h1>
-  <p>Sieben Lernspiele zu den Aufgaben, die in der Abschlussprüfung Teil 1 immer wiederkommen. Jedes hat einen Rush-Modus gegen die Uhr und ein Training mit Lösungsweg.</p>
+  <p>Acht Lernspiele zu den Aufgaben, die in der Abschlussprüfung Teil 1 immer wiederkommen. Jedes hat einen Rush-Modus gegen die Uhr und ein Training mit Lösungsweg.</p>
 </header>
 <div class="grid">
   <a class="g p1" href="kritischer-pfad-rush.html">
@@ -207,12 +208,29 @@ footer{margin-top:28px;color:var(--mute);font-size:13px}
       <text x="130" y="186" text-anchor="middle" font-family="Inter,sans-serif" font-size="12" fill="#a3a4a8">Woche 1 · Woche 2</text>
     </svg>
   </a>
+  <a class="g p8" href="struktogramm-puzzle.html">
+    <div class="txt">
+      <h2>Struktogramm-Puzzle</h2>
+      <p class="d">Lücken füllen, Schreibtischtest, Fehler finden. Deine Lösung wird wirklich ausgeführt.</p>
+      <ul><li>Nassi-Shneiderman</li><li>Schleifen</li><li>Verzweigung</li><li>mod / div</li><li>Wertetabelle</li><li>UML-Aktivität</li></ul>
+      <p class="ex">Typisches Thema „Algorithmen und Pseudocode“ in der AP1</p>
+      <span class="play">Spielen →</span>
+    </div>
+    <svg viewBox="0 0 220 200" aria-hidden="true">
+      <rect x="10" y="10" width="200" height="180" fill="#fff" stroke="#1b2a4a" stroke-width="3"/>
+      <g stroke="#1b2a4a" stroke-width="2" fill="none"><path d="M10 40H210M10 70H210M10 70L110 104L210 70M10 104H210M110 104V150M10 150H210"/></g>
+      <rect x="10" y="150" width="200" height="40" fill="#fff" stroke="#1b2a4a" stroke-width="2"/>
+      <g font-family="IBM Plex Mono,monospace" font-size="11" fill="#1b2a4a"><text x="18" y="30">Eingabe n</text><text x="18" y="60">summe ← 0</text><text x="20" y="99" font-size="9">ja</text><text x="182" y="99" font-size="9">nein</text><text x="18" y="132">summe ←</text><text x="18" y="145">summe + i</text><text x="148" y="132">∅</text><text x="18" y="175">Ausgabe summe</text></g>
+      <rect x="72" y="74" width="76" height="20" rx="3" fill="#ffe14d" stroke="#1b2a4a" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <text x="110" y="88" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="10" font-weight="600" fill="#1b2a4a">? Bedingung</text>
+    </svg>
+  </a>
 </div>
 <section class="lbs"><h3>Bestenlisten</h3><div class="lbtabs" id="lbTabs"></div><div id="lbHub"></div></section>
 <section class="plan">
   <div><h3>Eine Woche, 20 Minuten am Tag</h3><p>Erst im Training den Lösungsweg lernen, dann im Rush auf Tempo spielen. Den Rekord speichert jedes Spiel in deinem Browser.</p></div>
   <div class="days">
-    <div class="day"><b>Mo · Do</b><span>Kritischer Pfad Rush, dann ein Gantt im Training</span></div>
+    <div class="day"><b>Mo · Do</b><span>Kritischer Pfad Rush, dann zwei Struktogramm-Puzzles</span></div>
     <div class="day"><b>Di · Fr</b><span>Subnet Sniper im Rush, danach eine Runde Phishing or Not?</span></div>
     <div class="day"><b>Mi · Sa</b><span>Zwei Räume SQL Dungeon, dann Watt the Cost? oder RAID Stack</span></div>
     <div class="day"><b>So</b><span>Ein Rush Backup Bunker zum Aufwärmen, dann eine alte Prüfung unter Echtbedingungen (90 min)</span></div>
