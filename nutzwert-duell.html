@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nutzwert-Duell</title>
+<meta name="claude:search" content="Ein Lernspiel zu Nutzwertanalyse und Angebotsvergleich für die IT-Abschlussprüfung Teil 1. Angebote treten wie im Boxring gegeneinander an: Man berechnet gewichtete Punkte und Nutzwerte, ergänzt fehlende Gewichtungen, beachtet K.O.-Kriterien, rechnet Bezugskalkulationen mit Rabatt, Skonto und Bezugskosten, sortiert Kriterien in quantitativ und qualitativ und beantwortet Wissensfragen zu Kaufvertrag, Lieferbedingungen und Zahlungsbedingungen. Mit Rush-Modus, Training und Lösungsweg.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ringside commentator for buying decisions: punchy headlines, sober numbers, every result explained
+   IDEA: offers fight a match; the scoring table is the judges' card and the Nutzwert decides who wins
+   PICTURE: a fight-night poster: red and blue corners, a gold VS badge, result bars like a scoreboard
+   COLOUR and TYPE: deep navy ring, corner red, corner blue, third-corner green, championship gold; Oswald + Inter
+   LAYOUT: header with stats, a task card holding the fighters, the judges' table and the answer fields, worked solution below */
+:root{color-scheme:light dark;--bg:light-dark(#eceef3,#0d1220);--panel:light-dark(#fff,#161d30);--ink:light-dark(#121a2e,#e9ecf4);--mute:light-dark(#5b6378,#9ba3b8);--line:light-dark(#d3d8e3,#2b3550);--soft:light-dark(#f4f6fa,#1d2640);--gold:#f4b400;--c0:#d7263d;--c1:#1f6fd1;--c2:#17a06a;--bad:#d7263d;--ok:#17a06a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1080px;margin:0 auto;padding:clamp(14px,3vw,28px) max(4vw,14px) 40px}
+header{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:end;justify-content:space-between}
+h1{font:700 clamp(36px,6vw,58px)/1 Oswald,sans-serif;margin:0;text-transform:uppercase;letter-spacing:1px}
+h1 .a{color:var(--c0)}h1 .vs{display:inline-block;background:var(--gold);color:#121a2e;font-size:.45em;padding:2px 8px;border-radius:4px;vertical-align:middle;margin:0 6px;transform:rotate(-6deg)}h1 .b{color:var(--c1)}
+.rope{height:6px;margin:14px 0 0;background:linear-gradient(90deg,var(--c0) 0 50%,var(--c1) 50%);border-radius:3px}
+.stats{display:flex;gap:20px;flex-wrap:wrap;align-items:end}
+.stat b{display:block;font:600 28px/1 Oswald,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat small{font-size:13px;color:var(--mute)}
+#vLives{color:var(--c0)}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:6px;border:2px solid var(--ink);background:var(--ink);color:var(--panel);cursor:pointer;white-space:nowrap}
+button.ghost{background:transparent;color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:clamp(16px,2.6vw,28px);margin-top:18px}
+#tag{display:inline-block;font:600 13px Oswald;letter-spacing:1px;text-transform:uppercase;background:var(--gold);color:#121a2e;padding:3px 10px;border-radius:4px}
+#qText{font:500 clamp(17px,2vw,19px)/1.5 Inter;margin:12px 0 4px}
+#ask{font-weight:700;margin:10px 0 14px}
+/* fighters */
+.fighters{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px;position:relative;margin:6px 0 14px}
+.fighter{border-radius:8px;padding:12px 14px;color:#fff;position:relative}
+.fighter h3{font:600 20px/1.1 Oswald;margin:0 0 4px;text-transform:uppercase;letter-spacing:.5px}
+.fighter p{margin:2px 0;font-size:14px;line-height:1.4}
+.fighter.f0{background:var(--c0)}.fighter.f1{background:var(--c1)}.fighter.f2{background:var(--c2)}
+.fighter .corner{font:600 11px Inter;text-transform:uppercase;letter-spacing:.6px;opacity:.85}
+.fighter.ko{outline:4px solid var(--gold);outline-offset:-4px}
+.vsb{position:absolute;left:50%;top:50%;translate:-50% -50%;background:var(--gold);color:#121a2e;font:700 18px Oswald;padding:4px 10px;border-radius:6px;rotate:-6deg;box-shadow:0 3px 0 #0005;z-index:2}
+.fighters[style*="--n:3"] .vsb{display:none}
+/* table */
+.tableWrap{overflow-x:auto;margin:6px 0}
+table.nwa,table.kalk{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+.nwa th,.nwa td,.kalk td,.kalk th{border:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}
+.nwa th:first-child,.nwa td:first-child,.kalk td:first-child{text-align:left;white-space:normal}
+.nwa thead th{font:600 13px Inter;color:var(--mute);background:var(--soft)}
+.nwa thead th.o0{background:var(--c0);color:#fff}.nwa thead th.o1{background:var(--c1);color:#fff}.nwa thead th.o2{background:var(--c2);color:#fff}
+.nwa tfoot td{font-weight:700;background:var(--soft)}
+.nwa td.wc{color:var(--mute)}
+.nwa td.wc.show{color:var(--ink);font-weight:600}
+.nwa input,.fields input{font:600 17px Oswald,sans-serif;width:92px;min-height:40px;padding:0 8px;border:2px solid var(--ink);border-radius:6px;background:var(--soft);color:var(--ink);text-align:right}
+input.ok{border-color:var(--ok)}input.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--soft))}
+.kalk{margin-top:6px}.kalk tr.sum td{font-weight:700;border-top:2px solid var(--ink)}
+.kalkGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.kalkGrid h4{font:600 16px Oswald;margin:4px 0;text-transform:uppercase}
+.fields{display:flex;gap:12px 22px;flex-wrap:wrap;align-items:end;margin-top:12px}
+.fields label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+.fields .u{font:500 14px Inter;color:var(--mute);margin-left:6px}
+.choice{margin-top:14px}
+.choice p{margin:0 0 8px;font-weight:700}
+.choice .opts{display:flex;gap:10px;flex-wrap:wrap}
+.choice .opts button{background:transparent;color:var(--ink);border-width:3px}
+.choice .opts button.o0{border-color:var(--c0)}.choice .opts button.o1{border-color:var(--c1)}.choice .opts button.o2{border-color:var(--c2)}
+.choice .opts button.on{color:#fff}.choice .opts button.on.o0{background:var(--c0)}.choice .opts button.on.o1{background:var(--c1)}.choice .opts button.on.o2{background:var(--c2)}
+.choice .opts button.right{box-shadow:0 0 0 3px var(--gold)}
+/* sort */
+.sortList{display:flex;flex-direction:column;gap:8px}
+.sitem{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.sitem .lab{font-weight:600}
+.sitem .tg{display:flex;gap:6px}
+.sitem .tg button{min-height:38px;padding:0 12px;font-size:14px;background:transparent;color:var(--ink);border-color:var(--line)}
+.sitem .tg button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.sitem.right{border-color:var(--ok);box-shadow:inset 4px 0 0 var(--ok)}.sitem.wrong{border-color:var(--bad);box-shadow:inset 4px 0 0 var(--bad)}
+.sitem .why{flex-basis:100%;font-size:13px;color:var(--mute)}
+/* mc */
+.mc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px}
+.mc button{white-space:normal;text-align:left;line-height:1.35;padding:10px 14px;background:transparent;color:var(--ink);border:2px solid var(--line);min-height:56px}
+.mc button .k{font:600 13px Oswald;color:var(--mute);margin-right:8px}
+.mc button.hit{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,transparent)}
+.mc button.miss{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+#acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+#fb{margin-top:14px;min-height:26px;font-weight:700}
+#fb.ok{color:var(--ok)}#fb.no{color:var(--bad)}
+#sol{display:none;margin-top:10px;padding:14px 16px;background:var(--soft);border-left:4px solid var(--gold);border-radius:6px}
+#sol p{margin:6px 0}
+.bars{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.bar{display:grid;grid-template-columns:120px 1fr 64px;gap:10px;align-items:center;font-weight:600;font-size:14px}
+.bar .tr{height:18px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar .fill{height:100%;border-radius:4px}
+.bar .v{font:600 16px Oswald;text-align:right;font-variant-numeric:tabular-nums}
+.bar.out{opacity:.45}
+#over{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10;overflow:auto}
+#over .card{max-width:600px;width:100%;box-shadow:0 10px 0 var(--gold);margin:auto}
+#over h2{font:700 36px/1.05 Oswald;margin:0 0 10px;text-transform:uppercase}
+#over p{margin:0 0 14px}
+#over .big{font:700 54px/1 Oswald;margin:6px 0 10px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+#pop{position:fixed;left:50%;top:38%;translate:-50% 0;font:700 44px Oswald;color:var(--gold);text-shadow:0 3px 0 #000a;pointer-events:none;opacity:0;z-index:20}
+#pop.go{animation:pop .9s ease-out}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}20%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:translateY(-50px)}}
+@media(max-width:640px){.nwa th,.nwa td{padding:4px 5px;font-size:13px}.nwa input{width:64px;font-size:15px}.fighter{padding:8px 12px}.fighter h3{font-size:17px}.fighters{grid-template-columns:minmax(0,1fr)}.vsb{display:none}.bar{grid-template-columns:90px 1fr 54px}}
+@media(prefers-reduced-motion:reduce){#pop.go{animation:none}}
+</style>
+</head>
+<body>
+<div id="arcade-bar" style="display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:8px max(4vw,14px) 0;font:600 14px system-ui,sans-serif"><a href="index.html" style="color:inherit;opacity:.75;padding:6px 0">← Alle Spiele</a><span id="arcade-account"></span></div>
+<div class="wrap">
+<header>
+  <h1><span class="a">Nutzwert</span><span class="vs">vs</span><span class="b">Duell</span></h1>
+  <div class="stats">
+    <div class="stat"><b id="vLives">●●●</b><small>Leben</small></div>
+    <div class="stat"><b id="vScore">0</b><small>Punkte</small></div>
+    <div class="stat"><b id="vCombo">×1</b><small>Combo</small></div>
+    <div class="stat"><b id="vLevel">–</b><small>Runde</small></div>
+    <button class="ghost" id="bMenu">Menü</button>
+  </div>
+</header>
+<div class="rope"></div>
+
+<section class="card" aria-live="polite">
+  <span id="tag">Bereit</span>
+  <div id="qText">Wähle im Menü einen Modus.</div>
+  <div id="ask"></div>
+  <div id="area"></div>
+  <div id="fb" role="status"></div>
+  <div id="sol"></div>
+  <div id="acts"></div>
+</section>
+</div>
+
+<div id="over"><div class="card" id="overIn"></div></div>
+<div id="pop"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const r2=x=>Math.round((x+Number.EPSILON)*100)/100;
+const eur=n=>n.toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
+const num=(n,d=2)=>n.toLocaleString("de-DE",{maximumFractionDigits:d});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const CORNER=["Rote Ecke","Blaue Ecke","Grüne Ecke"];
+let best=0;try{best=+localStorage.getItem("nd-best")||0}catch(e){}
+const VENDORS=["NovaTech","Brightline","Kessler IT","Orbis Systems","Lumen Data","Falkner & Co.","Weststadt IT","Polar Systems"];
+
+/* ---------- Nutzwertanalyse ---------- */
+const CATS=[
+ {thing:"Laptops für die Azubis",crit:["Preis","Akkulaufzeit","Gewicht","Rechenleistung","Garantie","Service des Händlers"],ko:["Akkulaufzeit","h",8,5,14]},
+ {thing:"Multifunktionsdrucker für das Büro",crit:["Anschaffungspreis","Kosten je Seite","Druckgeschwindigkeit","Bedienbarkeit","Wartungsvertrag","Lautstärke"],ko:["Druckgeschwindigkeit","Seiten/min",30,18,45]},
+ {thing:"Firewall-Appliance",crit:["Preis","Durchsatz","Lizenzkosten","Bedienoberfläche","Support","Update-Garantie"],ko:["Durchsatz","Gbit/s",2,1,6]},
+ {thing:"Monitore für die Entwicklung",crit:["Preis","Bildqualität","Ergonomie","Anschlüsse","Stromverbrauch","Garantie"],ko:["Bildschirmdiagonale","Zoll",27,23,32]},
+ {thing:"Ticketsystem für den Support",crit:["Lizenzkosten","Bedienbarkeit","Schnittstellen","Datenschutz","Support","Mobil-App"],ko:["Verfügbarkeit laut Vertrag","%",99,97,100]},
+ {thing:"Cloud-Speicher für das Team",crit:["Preis je Monat","Speicherplatz","Datenschutz (Serverstandort)","Bedienbarkeit","Versionierung","Support"],ko:["Speicherplatz","TB",5,2,10]},
+ {thing:"Firmen-Smartphones",crit:["Preis","Akkulaufzeit","Kamera","Sicherheitsupdates","Robustheit","Bedienbarkeit"],ko:["Jahre Sicherheitsupdates","Jahre",4,2,7]}];
+function weights(n){for(;;){const w=Array.from({length:n},()=>R(2,8)*5);const s=w.reduce((a,b)=>a+b,0);const d=100-s;
+  const k=R(0,n-1);w[k]+=d;if(w[k]>=10&&w[k]<=50&&w.every(x=>x%5==0))return w.sort((a,b)=>b-a)}}
+function nwaBase(nOff,nCrit){const cat=pick(CATS);const crit=shuffle(cat.crit).slice(0,nCrit);const w=weights(nCrit);
+  const names=shuffle(VENDORS).slice(0,nOff);
+  for(;;){const p=names.map(()=>crit.map(()=>R(2,10)));const tot=p.map(row=>row.reduce((s,v,i)=>s+v*w[i],0));
+    const sorted=[...tot].sort((a,b)=>b-a);if(sorted.every((v,i)=>i==0||sorted[i-1]-v>=10))return{cat,crit,w,names,p,tot:tot.map(t=>t/100),tot100:tot}}}
+function stepsNwa(b,only){return b.names.map((nm,o)=>only!=null&&o!=only?null:`<b>${esc(nm)}</b>: ${b.w.map((w,i)=>`${num(w/100)} · ${b.p[o][i]}`).join(" + ")} = ${b.w.map((w,i)=>num(w*b.p[o][i]/100)).join(" + ")} = <b>${num(b.tot[o])}</b>`).filter(Boolean)}
+function genNwa(lv){
+  const mode=lv==1?"one":lv==2?pick(["one","all","all"]):pick(["all","missing","ko","ko","missing"]);
+  const nOff=lv==1?2:mode=="one"?2:R(2,3),nCrit=lv==1?3:lv==2?4:R(4,5);
+  let b,ko=null,out=-1;
+  if(mode=="ko"){for(let t=0;t<50;t++){b=nwaBase(3,nCrit);const top=b.tot.indexOf(Math.max(...b.tot));
+      const [lab,unit,min,lo,hi]=b.cat.ko;const vals=b.names.map((_,o)=>o==top?R(lo,min-1):R(min,hi));ko={lab,unit,min,vals};out=top;break}}
+  else b=nwaBase(nOff,nCrit);
+  const Q={type:"nwa",tag:"Nutzwertanalyse",b,mode,ko,out,fields:[],choice:null};
+  const intro=`Für <b>${b.cat.thing}</b> liegen ${b.names.length} Angebote vor. Bewertet wird mit 1 (schlecht) bis 10 (sehr gut) Punkten.`;
+  if(mode=="one"){const o=R(0,b.names.length-1);Q.only=o;Q.fields=[{id:"t"+o,where:"tot",o,ans:b.tot[o],tol:.005,label:"Nutzwert "+b.names[o]}];
+    Q.text=intro;Q.ask=`Berechne den Nutzwert von <b>${esc(b.names[o])}</b> (gewichtete Punkte addieren).`}
+  else if(mode=="all"){Q.fields=b.names.map((nm,o)=>({id:"t"+o,where:"tot",o,ans:b.tot[o],tol:.005}));const win=b.tot.indexOf(Math.max(...b.tot));
+    Q.choice={label:"Wer gewinnt das Duell?",ans:win};Q.text=intro;Q.ask="Berechne alle Nutzwerte und wähle das beste Angebot."}
+  else if(mode=="missing"){const mi=R(0,nCrit-1);Q.miss=mi;const o=R(0,b.names.length-1);
+    Q.fields=[{id:"w",where:"w",ans:b.w[mi],tol:0,unit:"%"},{id:"t"+o,where:"tot",o,ans:b.tot[o],tol:.005}];
+    Q.text=intro+` Beim Kriterium <b>${esc(b.crit[mi])}</b> fehlt die Gewichtung.`;Q.ask=`Ergänze die fehlende Gewichtung und berechne den Nutzwert von <b>${esc(b.names[o])}</b>.`}
+  else{const ok=b.names.map((_,o)=>o!=out);const cand=b.tot.map((t,o)=>ok[o]?t:-1);const win=cand.indexOf(Math.max(...cand));
+    Q.fields=[{id:"t"+win,where:"tot",o:win,ans:b.tot[win],tol:.005}];Q.choice={label:"Wer gewinnt das Duell?",ans:win,before:true};
+    Q.text=intro+` <b>Muss-Kriterium (K.O.):</b> ${esc(ko.lab)} mindestens ${ko.min} ${esc(ko.unit)}.`;Q.ask="Wähle das beste zulässige Angebot und gib seinen Nutzwert an."}
+  Q.steps=()=>{const s=[];if(mode=="missing")s.push(`Alle Gewichtungen ergeben zusammen 100 %: 100 − ${b.w.filter((_,i)=>i!=Q.miss).join(" − ")} = <b>${b.w[Q.miss]} %</b>.`);
+    s.push(`Gewichteter Wert = Gewichtung × Punkte, Nutzwert = Summe der gewichteten Werte.`);s.push(...stepsNwa(b,mode=="one"?Q.only:null));
+    if(mode=="ko")s.push(`${esc(b.names[out])} hat zwar den höchsten Nutzwert, erfüllt das Muss-Kriterium aber nicht (${ko.vals[out]} ${esc(ko.unit)} &lt; ${ko.min} ${esc(ko.unit)}) und scheidet aus. Sieger: <b>${esc(b.names[Q.choice.ans])}</b>.`);
+    else if(Q.choice)s.push(`Höchster Nutzwert: <b>${esc(b.names[Q.choice.ans])}</b>.`);
+    return s};
+  return Q}
+
+/* ---------- Bezugskalkulation ---------- */
+const GOODS=[["Monitor",149,329,"einen"],["Notebook",649,1499,"ein"],["Netzwerk-Switch",189,899,"einen"],["Dockingstation",119,289,"eine"],["Laserdrucker",229,749,"einen"],["USV",249,999,"eine"]];
+function kalk(unit,qty,r,s,v){const Lc=Math.round(unit*100)*qty,rab=Math.round(Lc*r/100),ziel=Lc-rab,sk=Math.round(ziel*s/100),bar=ziel-sk,bez=bar+Math.round(v*100);
+  return{L:Lc/100,r,s,v,rab:rab/100,ziel:ziel/100,sk:sk/100,bar:bar/100,bez:bez/100}}
+function offer(unit,qty){return{unit,qty,r:pick([0,5,8,10,12,15,20]),s:pick([0,2,2,3]),v:pick([0,0,9.9,14.9,19.9,24.9,39])}}
+function genBezug(lv){
+  const g=pick(GOODS);const qty=lv>=3?R(4,20):1;const two=lv>=2;
+  for(let t=0;t<200;t++){
+    const base=R(g[1],g[2])+pick([0,.9,.99,.5]);const ofs=[offer(r2(base),qty)];
+    if(two)ofs.push(offer(r2(base*(1+(Math.random()*.16-.08))),qty));
+    const k=ofs.map(o=>kalk(o.unit,o.qty,o.r,o.s,o.v));
+    if(two){const d=Math.abs(k[0].bez-k[1].bez);if(d<1)continue;
+      const cheapL=k[0].L<k[1].L?0:1,cheapB=k[0].bez<k[1].bez?0:1;if(cheapL==cheapB&&Math.random()<.6)continue}
+    const names=shuffle(VENDORS).slice(0,ofs.length);
+    const Q={type:"bezug",tag:"Angebotsvergleich",ofs,k,names,g,qty};
+    Q.text=`Die Firma braucht ${qty>1?`<b>${qty} × ${g[0]}</b>`:`<b>${g[3]} ${g[0]}</b>`}. Alle Preise netto. Es wird immer innerhalb der Skontofrist gezahlt.`;
+    if(!two){Q.fields=[{id:"b0",ans:k[0].bez,tol:.011,label:"Bezugspreis",unit:"€"}];Q.ask="Berechne den Bezugspreis (Einstandspreis).";}
+    else{Q.fields=k.map((x,i)=>({id:"b"+i,ans:x.bez,tol:.011,label:"Bezugspreis "+names[i],unit:"€"}));Q.choice={label:"Welches Angebot ist günstiger?",ans:k[0].bez<k[1].bez?0:1};
+      Q.ask="Berechne beide Bezugspreise und wähle das günstigere Angebot."}
+    Q.steps=()=>[];return Q}
+  return genBezug(1)}
+function offerHtml(Q,i){const o=Q.ofs[i];return `<div class="fighter f${i}"><span class="corner">${CORNER[i]}</span><h3>${esc(Q.names[i])}</h3>
+  <p>Listenpreis: ${eur(o.unit)}${o.qty>1?" je Stück":""}</p><p>${o.r?`Rabatt: ${o.r} %`:"kein Rabatt"}</p>
+  <p>${o.s?`Zahlung: ${o.s} % Skonto innerhalb 10 Tagen, 30 Tage netto`:"Zahlung: 30 Tage netto, kein Skonto"}</p><p>${o.v?`Lieferung: zzgl. ${eur(o.v)} Versand und Verpackung`:"Lieferung: frei Haus"}</p></div>`}
+function kalkHtml(k,qty,unit){return `<table class="kalk"><tr><td>Listeneinkaufspreis${qty>1?` (${qty} × ${eur(unit)})`:""}</td><td>${eur(k.L)}</td></tr>
+  <tr><td>− Rabatt ${k.r} %</td><td>${eur(k.rab)}</td></tr><tr class="sum"><td>= Zieleinkaufspreis</td><td>${eur(k.ziel)}</td></tr>
+  <tr><td>− Skonto ${k.s} %</td><td>${eur(k.sk)}</td></tr><tr class="sum"><td>= Bareinkaufspreis</td><td>${eur(k.bar)}</td></tr>
+  <tr><td>+ Bezugskosten</td><td>${eur(k.v)}</td></tr><tr class="sum"><td>= Bezugspreis</td><td>${eur(k.bez)}</td></tr></table>`}
+
+/* ---------- Kriterien sortieren ---------- */
+const CRIT=[["Anschaffungspreis in €","quant","Ein Betrag in Euro ist direkt messbar."],["Stromverbrauch in Watt","quant","Messbar in Watt."],["Lieferzeit in Tagen","quant","Eine Anzahl Tage ist messbar."],["Garantiedauer in Monaten","quant","Eine Zahl, direkt vergleichbar."],["Bildschirmdiagonale in Zoll","quant","Messbare Größe."],["Gewicht in kg","quant","Messbare Größe."],["Skonto in Prozent","quant","Ein Prozentsatz ist eine Zahl."],["Wartungskosten pro Jahr","quant","Ein Betrag in Euro."],["Druckgeschwindigkeit in Seiten/min","quant","Messbare Leistung."],
+ ["Bedienfreundlichkeit","qual","Muss erst eingeschätzt und in Punkte übersetzt werden."],["Freundlichkeit des Kundenservice","qual","Subjektiver Eindruck, nicht direkt messbar."],["Design","qual","Geschmackssache, nur per Bewertung vergleichbar."],["Image des Herstellers","qual","Ein Eindruck, keine Messgröße."],["Bisherige Erfahrungen mit dem Lieferanten","qual","Erfahrungen werden bewertet, nicht gemessen."],["Zuverlässigkeit des Lieferanten","qual","Wird aus Erfahrung eingeschätzt."],["Qualität der Dokumentation","qual","Muss beurteilt werden."],["Umweltengagement des Herstellers","qual","Eine Einschätzung, keine einzelne Messzahl."]];
+function genSort(lv){const n=lv==1?4:lv==2?5:6;let items;do{items=shuffle(CRIT).slice(0,n)}while(items.every(x=>x[1]==items[0][1]));
+  return{type:"sort",tag:"Kriterien sortieren",items,text:"Beim Angebotsvergleich unterscheidet man <b>quantitative</b> Kriterien (in Zahlen messbar, z. B. Kosten) und <b>qualitative</b> Kriterien (müssen eingeschätzt werden).",ask:"Ordne jedes Kriterium zu."}}
+
+/* ---------- Wissen ---------- */
+const QUIZ=[
+ {q:"Wozu dient eine Nutzwertanalyse?",a:"Alternativen anhand mehrerer gewichteter, auch qualitativer Kriterien vergleichen",w:["Den genauen Gewinn eines Projekts berechnen","Die Lieferzeit eines Angebots verbindlich festlegen","Nur den günstigsten Preis ermitteln"],e:"Die Nutzwertanalyse macht auch nicht in Geld messbare Kriterien vergleichbar, indem sie Punkte vergibt und gewichtet."},
+ {q:"Wie viel müssen die Gewichtungen einer Nutzwertanalyse zusammen ergeben?",a:"100 %",w:["10 Punkte","Die Anzahl der Kriterien","Beliebig viel, Hauptsache gleich für alle Angebote"],e:"Gewichte sind Anteile am Gesamtnutzen, zusammen 100 % (bzw. 1,0)."},
+ {q:"Was ist ein typischer Nachteil der Nutzwertanalyse?",a:"Gewichtung und Punktvergabe sind subjektiv",w:["Sie kann nur Preise vergleichen","Sie funktioniert nur mit genau zwei Angeboten","Sie braucht eine Programmiersprache"],e:"Wer gewichtet und bewertet, beeinflusst das Ergebnis. Deshalb sollte man Kriterien und Gewichte vorher gemeinsam festlegen."},
+ {q:"Was ist ein K.O.-Kriterium?",a:"Ein Muss-Kriterium: wer es nicht erfüllt, scheidet unabhängig von den Punkten aus",w:["Das Kriterium mit der höchsten Gewichtung","Ein Kriterium, das nur bei Gleichstand zählt","Der Preis"],e:"Muss-Kriterien werden vor der Punktbewertung geprüft."},
+ {q:"Was ist Skonto?",a:"Ein Preisnachlass für Zahlung innerhalb einer kurzen Frist",w:["Ein Nachlass für große Bestellmengen","Ein Aufschlag für Expresslieferung","Die Umsatzsteuer auf der Rechnung"],e:"Skonto belohnt schnelles Zahlen, z. B. 2 % bei Zahlung innerhalb von 10 Tagen."},
+ {q:"Was ist ein Mengenrabatt?",a:"Ein Preisnachlass bei großer Bestellmenge",w:["Ein Nachlass für schnelle Zahlung","Ein Nachlass für Stammkunden im Geburtstagsmonat","Eine Versandkostenpauschale"],e:"Rabatte werden vom Listenpreis abgezogen, Skonto danach vom Zieleinkaufspreis."},
+ {q:"Was bedeutet die Lieferbedingung „frei Haus“?",a:"Der Lieferer trägt die Versandkosten bis zum Käufer",w:["Der Käufer holt die Ware selbst ab","Der Käufer zahlt alle Versandkosten","Die Ware ist kostenlos"],e:"Bei „frei Haus“ sind die Bezugskosten für den Käufer 0 €."},
+ {q:"Was bedeutet die Lieferbedingung „ab Werk“?",a:"Der Käufer trägt alle Kosten ab dem Werk des Lieferers",w:["Der Lieferer trägt alle Kosten","Die Ware ist sofort lieferbar","Die Ware wird im Werk montiert"],e:"„Ab Werk“ ist für den Käufer die ungünstigste Lieferbedingung."},
+ {q:"Wie berechnet man den Bezugspreis (Einstandspreis)?",a:"Bareinkaufspreis + Bezugskosten",w:["Listenpreis + Rabatt","Zieleinkaufspreis − Bezugskosten","Listenpreis − Skonto + Umsatzsteuer"],e:"Listenpreis − Rabatt = Zieleinkaufspreis, − Skonto = Bareinkaufspreis, + Bezugskosten = Bezugspreis."},
+ {q:"„Zahlbar innerhalb von 30 Tagen netto, bei Zahlung innerhalb von 10 Tagen 2 % Skonto.“ Was heißt das?",a:"Wer in 10 Tagen zahlt, darf 2 % abziehen, sonst ist der volle Betrag nach spätestens 30 Tagen fällig",w:["Nach 30 Tagen werden 2 % Zinsen fällig","Die ersten 10 Tage sind kostenlos","Man zahlt 2 % sofort und den Rest nach 30 Tagen"],e:"„Netto“ heißt hier: ohne Abzug."},
+ {q:"Warum lohnt es sich meist, Skonto zu nutzen, selbst mit einem kurzen Kredit?",a:"Der Skontosatz entspricht umgerechnet einem sehr hohen Jahreszins",w:["Weil Skonto steuerfrei ist","Weil Lieferanten sonst nicht liefern","Weil Kredite immer zinslos sind"],e:"2 % für 20 Tage früher zahlen entspricht grob 36 % Zinsen im Jahr."},
+ {q:"Was ist der Unterschied zwischen quantitativem und qualitativem Angebotsvergleich?",a:"Quantitativ vergleicht Zahlen wie Preise, qualitativ Eigenschaften wie Service oder Zuverlässigkeit",w:["Quantitativ ist genauer, qualitativ ist verboten","Quantitativ vergleicht viele Angebote, qualitativ nur eins","Es gibt keinen Unterschied"],e:"Für eine gute Entscheidung braucht man beides. Die Nutzwertanalyse verbindet sie."},
+ {q:"Wie kommt ein Kaufvertrag zustande?",a:"Durch zwei übereinstimmende Willenserklärungen: Antrag und Annahme",w:["Erst durch die Bezahlung","Nur mit schriftlichem Vertrag beim Notar","Durch die Lieferung der Ware"],e:"Beispiel: verbindliches Angebot des Lieferers + Bestellung des Käufers."},
+ {q:"Ein Angebot ist als „freibleibend“ gekennzeichnet. Was bedeutet das?",a:"Es ist unverbindlich, der Anbieter ist nicht daran gebunden",w:["Die Lieferung ist kostenlos","Der Preis gilt für immer","Es darf nicht abgelehnt werden"],e:"Freiklauseln wie „freibleibend“ oder „solange der Vorrat reicht“ schränken die Bindung ein."},
+ {q:"Was ist ein Lastenheft?",a:"Die Beschreibung aller Anforderungen des Auftraggebers",w:["Die Umsetzungsplanung des Auftragnehmers","Eine Rechnung mit Versandkosten","Ein Wartungsprotokoll"],e:"Lastenheft = WAS soll erreicht werden (Auftraggeber). Pflichtenheft = WIE wird es umgesetzt (Auftragnehmer)."},
+ {q:"Was bedeutet TCO (Total Cost of Ownership)?",a:"Alle Kosten über die gesamte Nutzungsdauer, nicht nur der Kaufpreis",w:["Nur der Kaufpreis inklusive Umsatzsteuer","Die Kosten der Lieferung","Der Rabatt bei Großbestellungen"],e:"Dazu gehören z. B. Strom, Wartung, Verbrauchsmaterial, Schulung und Entsorgung."},
+ {q:"Zwei Angebote haben in der Nutzwertanalyse fast denselben Nutzwert. Was ist sinnvoll?",a:"Die Gewichtung kritisch prüfen und weitere Kriterien wie Kosten oder Referenzen hinzuziehen",w:["Einfach das erste Angebot nehmen","Die Punkte so ändern, dass ein Angebot klar vorne liegt","Beide Angebote ablehnen"],e:"Bei knappem Ergebnis kann schon eine kleine Änderung der Gewichte den Sieger wechseln."}];
+function genQuiz(){if(G.usedQuiz.length>=QUIZ.length)G.usedQuiz=[];let i;do{i=R(0,QUIZ.length-1)}while(G.usedQuiz.includes(i));G.usedQuiz.push(i);
+  const it=QUIZ[i],opts=shuffle([it.a,...it.w]);return{type:"mc",tag:"Wissen",text:it.q,ask:"",opts,ans:opts.indexOf(it.a),e:it.e}}
+
+/* ---------- Ablauf ---------- */
+let G={mode:"idle",lives:3,score:0,streak:0,level:1,solved:0,Q:null,done:true,topic:"all",usedQuiz:[]};
+const POOL={1:["nwa","nwa","bezug","bezug","sort","quiz"],2:["nwa","nwa","nwa","bezug","bezug","sort","quiz"]};
+const TOP={nwa:["nwa"],bezug:["bezug"],sort:["sort"],quiz:["quiz"],all:null};
+const GEN={nwa:genNwa,bezug:genBezug,sort:genSort,quiz:genQuiz};
+let lastType="";
+function newQ(){const lv=G.mode=="rush"?G.level:Math.min(4,1+Math.floor(G.solved/3));const pool=(G.mode=="train"&&TOP[G.topic])||POOL[Math.min(2,lv)];
+  let ty;do{ty=pick(pool)}while(pool.length>1&&ty==lastType&&Math.random()<.6);lastType=ty;G.Q=GEN[ty](lv);G.Q.pick=null;G.done=false;render()}
+function inp(f){return `<input id="f_${f.id}" inputmode="decimal" autocomplete="off" aria-label="${esc(f.label||"Antwort")}">`}
+function render(){const Q=G.Q;$("tag").textContent=Q.tag;$("qText").innerHTML=Q.text;$("ask").innerHTML=Q.ask;$("fb").textContent="";$("fb").className="";$("sol").style.display="none";$("sol").innerHTML="";
+  const A=$("area");let h="";
+  if(Q.type=="nwa"){const b=Q.b,n=b.names.length;
+    h+=`<div class="fighters" style="--n:${n}">${b.names.map((nm,o)=>`<div class="fighter f${o}"><span class="corner">${CORNER[o]}</span><h3>${esc(nm)}</h3>${Q.ko?`<p>${esc(Q.ko.lab)}: <b>${Q.ko.vals[o]} ${esc(Q.ko.unit)}</b></p>`:""}</div>`).join("")}${n==2?`<span class="vsb">VS</span>`:""}</div>`;
+    h+=`<div class="tableWrap"><table class="nwa"><thead><tr><th>Kriterium</th><th>Gewichtung</th>${b.names.map((nm,o)=>`<th colspan="2" class="o${o}">${esc(nm)}</th>`).join("")}</tr>
+      <tr><th></th><th></th>${b.names.map(()=>`<th>Punkte</th><th>gewichtet</th>`).join("")}</tr></thead><tbody>`;
+    b.crit.forEach((c,i)=>{h+=`<tr><td>${esc(c)}</td><td>${Q.miss===i?inp(Q.fields[0])+" %":b.w[i]+" %"}</td>${b.names.map((_,o)=>`<td>${b.p[o][i]}</td><td class="wc" data-c="${o}-${i}">–</td>`).join("")}</tr>`});
+    h+=`</tbody><tfoot><tr><td>Nutzwert</td><td>100 %</td>${b.names.map((_,o)=>{const f=Q.fields.find(x=>x.where=="tot"&&x.o==o);return `<td colspan="2" data-t="${o}">${f?inp({...f,label:"Nutzwert "+b.names[o]}):"–"}</td>`}).join("")}</tr></tfoot></table></div>`;
+  }else if(Q.type=="bezug"){h+=`<div class="fighters" style="--n:${Q.ofs.length}">${Q.ofs.map((_,i)=>offerHtml(Q,i)).join("")}${Q.ofs.length==2?`<span class="vsb">VS</span>`:""}</div>`;
+    h+=`<div class="fields">${Q.fields.map(f=>`<label>${esc(f.label)}<span>${inp(f)}<span class="u">€</span></span></label>`).join("")}</div>`;
+  }else if(Q.type=="sort"){h+=`<div class="sortList">${Q.items.map((it,i)=>`<div class="sitem" data-i="${i}"><span class="lab">${esc(it[0])}</span><span class="tg" role="group" aria-label="${esc(it[0])}"><button class="ghost" data-v="quant" aria-pressed="false">quantitativ</button><button class="ghost" data-v="qual" aria-pressed="false">qualitativ</button></span></div>`).join("")}</div>`;
+  }else{h+=`<div class="mc">${Q.opts.map((o,i)=>`<button data-i="${i}"><span class="k">${i+1}</span>${esc(o)}</button>`).join("")}</div>`}
+  if(Q.choice){const names=Q.type=="nwa"?Q.b.names:Q.names;h+=`<div class="choice"><p>${Q.choice.label}</p><div class="opts">${names.map((nm,o)=>`<button class="o${o}" data-o="${o}" aria-pressed="false">${esc(nm)}</button>`).join("")}</div></div>`}
+  A.innerHTML=h;
+  A.querySelectorAll(".choice .opts button").forEach(b=>b.addEventListener("click",()=>{if(G.done)return;Q.pick=+b.dataset.o;A.querySelectorAll(".choice .opts button").forEach(x=>{const on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-pressed",on)})}));
+  A.querySelectorAll(".sitem .tg button").forEach(b=>b.addEventListener("click",()=>{if(G.done)return;b.parentNode.querySelectorAll("button").forEach(x=>{const on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-pressed",on)})}));
+  A.querySelectorAll(".mc button").forEach(b=>b.addEventListener("click",()=>{if(!G.done)check(+b.dataset.i)}));
+  A.querySelectorAll("input").forEach(i=>i.addEventListener("keydown",e=>{if(e.key=="Enter"){e.preventDefault();if(!G.done)check()}}));
+  acts(Q.type=="mc"?[]:[["Prüfen",()=>{if(!G.done)check()}]]);
+  setTimeout(()=>A.querySelector("input")?.focus(),30);hud()}
+function acts(list){$("acts").innerHTML="";list.forEach(([t,f,c])=>{const b=document.createElement("button");b.textContent=t;if(c=="ghost")b.className="ghost";b.addEventListener("click",f);$("acts").appendChild(b)})}
+function parseNum(s){s=String(s).trim().replace(/[^\d,.\-]/g,"");if(!s)return NaN;if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,"");return Number(s)}
+function bars(vals,names,out){const mx=Math.max(10,...vals);return `<div class="bars">${vals.map((v,o)=>`<div class="bar${o===out?" out":""}"><span>${esc(names[o])}</span><span class="tr"><span class="fill" style="display:block;width:${(v/mx*100).toFixed(1)}%;background:var(--c${o})"></span></span><span class="v">${num(v)}</span></div>`).join("")}</div>`}
+function check(arg){const Q=G.Q;let ok=true,msg="",sol="";
+  if(Q.type=="nwa"||Q.type=="bezug"){
+    const vals=Q.fields.map(f=>parseNum($("f_"+f.id).value));
+    if(vals.some(isNaN)){$("fb").className="no";$("fb").textContent="Bitte alle Felder mit Zahlen füllen.";return}
+    if(Q.choice&&Q.pick==null){$("fb").className="no";$("fb").textContent="Bitte noch den Sieger wählen.";return}
+    Q.fields.forEach((f,i)=>{const good=Math.abs(vals[i]-f.ans)<=f.tol+1e-9;const el=$("f_"+f.id);el.classList.add(good?"ok":"no");el.disabled=true;if(!good){ok=false;msg+=` ${f.label||(f.where=="w"?"Gewichtung":"Nutzwert "+Q.b.names[f.o])}: richtig wäre ${f.unit=="€"?eur(f.ans):num(f.ans)}${f.unit=="%"?" %":""}.`}});
+    if(Q.choice){const good=Q.pick===Q.choice.ans;if(!good){ok=false;msg+=` Sieger wäre ${(Q.type=="nwa"?Q.b.names:Q.names)[Q.choice.ans]}.`}
+      $("area").querySelectorAll(".choice .opts button").forEach(b=>{if(+b.dataset.o===Q.choice.ans)b.classList.add("right")})}
+    if(Q.type=="nwa"){const b=Q.b;$("area").querySelectorAll(".wc").forEach(td=>{const [o,i]=td.dataset.c.split("-").map(Number);td.textContent=num(b.w[i]*b.p[o][i]/100);td.classList.add("show")});
+      $("area").querySelectorAll("[data-t]").forEach(td=>{if(!td.querySelector("input"))td.textContent=num(b.tot[+td.dataset.t])});
+      sol=`<p><b>Ergebnis des Duells</b></p>`+bars(b.tot,b.names,Q.ko?Q.out:-1)+Q.steps().map(s=>`<p>${s}</p>`).join("");}
+    else{sol=`<div class="kalkGrid">${Q.k.map((k,i)=>`<div><h4 style="color:var(--c${i})">${esc(Q.names[i])}</h4>${kalkHtml(k,Q.qty,Q.ofs[i].unit)}</div>`).join("")}</div>`+
+      (Q.k.length>1?`<p>Günstiger ist <b>${esc(Q.names[Q.choice.ans])}</b>, um ${eur(r2(Math.abs(Q.k[0].bez-Q.k[1].bez)))}.${Q.k[Q.choice.ans].L>Q.k[1-Q.choice.ans].L?" Obwohl der Listenpreis höher ist!":""}</p>`:"")+
+      `<p>Rabatt wird vom Listenpreis abgezogen, Skonto vom Zieleinkaufspreis. Jeder Schritt wird auf Cent gerundet.</p>`}
+  }else if(Q.type=="sort"){const rows=[...$("area").querySelectorAll(".sitem")];
+    const sel=rows.map(r=>r.querySelector("button.on")?.dataset.v);if(sel.some(v=>!v)){$("fb").className="no";$("fb").textContent="Bitte jedes Kriterium zuordnen.";return}
+    rows.forEach((r,i)=>{const it=Q.items[i],good=sel[i]==it[1];if(!good)ok=false;r.classList.add(good?"right":"wrong");r.insertAdjacentHTML("beforeend",`<span class="why">${good?"":`Richtig: ${it[1]=="quant"?"quantitativ":"qualitativ"}. `}${esc(it[2])}</span>`)});
+    if(!ok)msg="Rot markiert sind die falschen Zuordnungen.";
+  }else{ok=arg==Q.ans;$("area").querySelectorAll(".mc button").forEach((b,i)=>{if(i==Q.ans)b.classList.add("hit");else if(i==arg)b.classList.add("miss")});if(!ok)msg="Die richtige Antwort ist grün markiert.";sol=`<p>${Q.e}</p>`}
+  G.done=true;$("area").querySelectorAll("button").forEach(b=>b.disabled=true);
+  if(ok){G.streak++;G.solved++;const lv=G.mode=="rush"?G.level:1,pts=(100+25*(lv-1))*combo();G.score+=pts;pop("+"+pts);
+    $("fb").className="ok";$("fb").textContent=pick(["K.o. in der ersten Runde!","Punktsieg!","Richtig!","Saubere Kalkulation."]);
+    if(G.mode=="rush"){const nl=Math.min(4,1+Math.floor(G.solved/3));if(nl>G.level){G.level=nl;setTimeout(()=>pop("Runde "+nl),500)}}}
+  else{G.streak=0;$("fb").className="no";$("fb").textContent="Leider falsch."+(msg.startsWith(" ")?msg:" "+msg);if(G.mode=="rush")G.lives--}
+  $("sol").innerHTML=sol;$("sol").style.display=sol&&!(ok&&G.mode=="rush")?"block":"none";
+  const out=G.mode=="rush"&&G.lives<=0;
+  acts(out?[["Auswertung",gameOver]]:[["Weiter",newQ],...(sol&&ok&&G.mode=="rush"?[["Lösung zeigen",()=>{$("sol").style.display="block"},"ghost"]]:[])]);
+  hud();setTimeout(()=>$("acts").querySelector("button")?.focus(),30)}
+function combo(){return Math.min(5,1+Math.floor(G.streak/2))}
+function hud(){$("vScore").textContent=G.score;$("vCombo").textContent="×"+combo();$("vLevel").textContent=G.mode=="rush"?G.level:G.mode=="train"?"∞":"–";
+  $("vLives").textContent=G.mode=="rush"?"●".repeat(Math.max(0,G.lives))+"○".repeat(3-Math.max(0,G.lives)):"∞"}
+function pop(t){const p=$("pop");p.textContent=t;p.classList.remove("go");void p.offsetWidth;p.classList.add("go")}
+function startRush(){G.mode="rush";G.lives=3;G.score=0;G.streak=0;G.level=1;G.solved=0;G.usedQuiz=[];hideOver();newQ()}
+function startTrain(t){G.mode="train";G.topic=t;G.lives=3;G.score=0;G.streak=0;G.level=1;G.solved=0;G.usedQuiz=[];hideOver();newQ()}
+function gameOver(){setTimeout(()=>window.Arcade&&Arcade.gameOver("nutzwert-duell",G.score),0);G.mode="over";const nb=G.score>best;if(nb){best=G.score;try{localStorage.setItem("nd-best",best)}catch(e){}}
+  const r=G.score>=4000?"Weltmeister im Einkauf":G.score>=2200?"Einkaufs-Champion":G.score>=900?"Solider Herausforderer":"Noch im Trainingslager";
+  showOver(`<h2>Der Kampf ist vorbei</h2><div class="big">${G.score} Pkt</div><p>${G.solved} Aufgaben gelöst, Runde ${G.level}.${nb?" Neuer Rekord!":` Rekord: ${best}`}</p><p>Titel: <b>${r}</b></p><div id="lb"></div><div class="btns"><button id="oRush">Nochmal</button><button class="ghost" id="oMenu">Menü</button></div>`)}
+function menu(){G.mode="idle";hud();showOver(`<h2>Welches Angebot gewinnt?</h2><p>Angebote treten gegeneinander an. Du bist Punktrichter: Nutzwertanalyse rechnen, K.O.-Kriterien beachten, Bezugspreise mit Rabatt, Skonto und Versand kalkulieren.</p>
+  <p><b>Rush:</b> 3 Leben, jede falsche Antwort kostet eins. Alle 3 richtigen Antworten beginnt eine neue Runde: mehr Angebote, mehr Kriterien, fehlende Gewichtungen, K.O.-Kriterien und Stückzahlen.${best?` Rekord: <b>${best}</b>`:""}</p>
+  <div class="btns"><button id="oRush">Rush starten</button></div>
+  <p style="margin-top:16px"><b>Training</b> ohne Leben, mit Lösungsweg nach jeder Aufgabe:</p>
+  <div class="btns"><button class="ghost" data-t="nwa">Nutzwertanalyse</button><button class="ghost" data-t="bezug">Angebotsvergleich</button><button class="ghost" data-t="sort">Kriterien sortieren</button><button class="ghost" data-t="quiz">Wissen</button><button class="ghost" data-t="all">Alles gemischt</button></div>`)}
+function showOver(h){$("overIn").innerHTML=h;$("over").style.display="flex";$("oRush")?.addEventListener("click",startRush);$("oMenu")?.addEventListener("click",menu);
+  $("overIn").querySelectorAll("[data-t]").forEach(b=>b.addEventListener("click",()=>startTrain(b.dataset.t)));$("overIn").querySelector("button")?.focus()}
+function hideOver(){$("over").style.display="none"}
+$("bMenu").addEventListener("click",menu);
+document.addEventListener("keydown",e=>{if(!G.Q||G.done||$("over").style.display=="flex")return;if(G.Q.type=="mc"&&/^[1-4]$/.test(e.key))check(+e.key-1)});
+menu();
+</script>
+<script src="shared/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="shared/arcade.js"></script>
+</body>
+</html>

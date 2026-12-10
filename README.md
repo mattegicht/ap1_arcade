@@ -1,6 +1,6 @@
 # AP1 Arcade
 
-Acht Lernspiele für die IT-Abschlussprüfung Teil 1. Reine HTML-Dateien, kein eigener Server nötig.
+Neun Lernspiele für die IT-Abschlussprüfung Teil 1. Reine HTML-Dateien, kein eigener Server nötig.
 Mit Login (E-Mail + Passwort) und Online-Bestenliste über Supabase (kostenlos).
 
 | Datei | Inhalt |
@@ -14,6 +14,7 @@ Mit Login (E-Mail + Passwort) und Online-Bestenliste über Supabase (kostenlos).
 | `sql-dungeon.html` | SQL-Abfragen |
 | `backup-bunker.html` | Datensicherung: Rücksicherung, Archivbit, Speicher, Generationenprinzip |
 | `struktogramm-puzzle.html` | Struktogramme, Schreibtischtest, Fehlersuche, Pseudocode |
+| `nutzwert-duell.html` | Nutzwertanalyse, Angebotsvergleich, Bezugskalkulation |
 | `shared/config.js` | Supabase-Zugangsdaten (hier eintragen) |
 | `shared/arcade.js` | Login und Bestenliste |
 
@@ -46,7 +47,7 @@ Alternativ: app.netlify.com/drop öffnen und diesen Ordner ins Browserfenster zi
 
 ## Gut zu wissen
 
-- **Was zählt:** bei sieben Spielen der Endstand einer Rush-Runde (Training zählt nicht), beim SQL Dungeon das gesammelte Gold.
+- **Was zählt:** bei acht Spielen der Endstand einer Rush-Runde (Training zählt nicht), beim SQL Dungeon das gesammelte Gold.
   Die Bestenliste zeigt den besten Wert je Person.
 - **Nicht angemeldet?** Nach der Runde erscheinen Bestenliste und Anmelde-Knopf.
   Wer sich dann anmeldet oder registriert, bekommt die gerade gespielte Runde nachträglich eingetragen.
