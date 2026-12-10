@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kritischer Pfad Rush</title>
+<meta name="claude:search" content="Ein Lernspiel zur Netzplantechnik für die IT-Abschlussprüfung Teil 1. Man berechnet in zufälligen Netzplänen FAZ, FEZ, SAZ, SEZ, Gesamt- und freien Puffer, markiert den kritischen Pfad, zeichnet das Gantt-Diagramm und beantwortet Verzögerungsfragen. Gegen die Uhr im Rush-Modus oder in Ruhe im Training, gestaltet wie ein Planungsbüro-Ausdruck mit Ziegelrot für kritische Vorgänge.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: brisk arcade drill, but exact like an exam sheet
+   IDEA: a project planner's printed network plan pinned to a stone desk
+   PICTURE: the live Netzplan board itself, nodes in the IHK box format, red critical path
+   COLOUR and TYPE: stone ground, white panels, black ink, brick red for critical; Schibsted Grotesk
+   LAYOUT: stats strip, phase bar, task table + board, Gantt below */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#141210,#ece8e2);--mute:light-dark(#6b655d,#a39c92);--line:light-dark(#cfcac2,#3a3530);--red:light-dark(#c8371e,#ec5b3f);--soft:light-dark(#f3f1ed,#2b2723)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(16px,3vw,32px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:end;gap:12px 28px;justify-content:space-between}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+h1 span{color:var(--red)}
+.stats{display:flex;gap:22px;flex-wrap:wrap}
+.stat b{display:block;font-size:28px;line-height:1;font-variant-numeric:tabular-nums}
+.stat small{color:var(--mute);font-size:13px}
+.stat.low b{color:var(--red)}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 18px;border-radius:6px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+button:focus-visible,input:focus-visible,.track:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#bar{margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:13px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.done{color:var(--ink);text-decoration:line-through}
+#instr{flex:1 1 320px;font-weight:500}
+#hint{flex-basis:100%;color:var(--mute);font-size:15px;display:none}
+#delayBox{display:none;gap:8px;align-items:center;flex-wrap:wrap}
+#delayBox input{width:90px}
+main{display:grid;grid-template-columns:290px minmax(0,1fr);gap:18px;margin-top:18px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
+.card h2{font-size:17px;margin:0 0 8px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:500}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow:auto}
+#board{position:relative;margin:4px}
+#board svg{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.node{position:absolute;width:150px;background:var(--panel);border:2px solid var(--ink);border-radius:4px;display:grid;grid-template-rows:auto auto auto auto;font-size:13px;transition:transform .15s}
+.node .r{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--ink)}
+.node .r:last-child{border-bottom:0}
+.node .r.t3{grid-template-columns:1fr 1fr 1fr}
+.node .r>*{border-right:1px solid var(--ink);padding:0;height:28px;display:flex;align-items:center;justify-content:center}
+.node .r>*:last-child{border-right:0}
+.node .mid{display:flex;gap:6px;padding:3px 6px;height:34px;align-items:center;justify-content:flex-start}
+.node .mid b{font-size:18px}
+.node .mid span{font-size:12px;line-height:1.15;color:var(--mute)}
+.node input{width:100%;height:28px;border:0;background:transparent;text-align:center;font:700 16px "Schibsted Grotesk",sans-serif;color:var(--ink);border-radius:0}
+.node input::placeholder{color:var(--mute);font-weight:400;font-size:11px;opacity:.75}
+.node input:disabled{opacity:1}
+.node input.act{background:var(--soft)}
+.node input.ok{background:transparent}
+.node input.bad{background:color-mix(in srgb,var(--red) 22%,transparent);animation:shake .3s}
+.node.crit{border-color:var(--red);box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 30%,transparent)}
+.node.crit .r,.node.crit .r>*{border-color:var(--red)}
+.node.crit .mid b{color:var(--red)}
+.node.pick{cursor:pointer}
+.node.pick:hover{transform:translateY(-2px)}
+.node.bad{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+#ganttCard{margin-top:18px;display:none}
+.g{display:grid;grid-template-columns:140px auto;align-items:center;width:max-content}
+.g .lab{font-size:13px;padding-right:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g .lab b{margin-right:6px}
+.track{position:relative;height:30px;border-bottom:1px solid var(--line);background-image:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px var(--cw));cursor:pointer}
+.track.done{cursor:default}
+.track.bad{animation:shake .3s;background-color:color-mix(in srgb,var(--red) 15%,transparent)}
+.days{display:flex;font-size:11px;color:var(--mute)}
+.days span{width:var(--cw);text-align:left;padding-left:2px}
+.barx{position:absolute;top:5px;height:20px;background:var(--ink);border-radius:3px;color:var(--bg);font-size:11px;font-weight:700;padding-left:5px;display:flex;align-items:center}
+.barx.crit{background:var(--red);color:#fff}
+.buf{position:absolute;top:11px;height:8px;border:1px dashed var(--mute);background:repeating-linear-gradient(45deg,var(--line) 0 3px,transparent 3px 6px)}
+.legend{font-size:13px;color:var(--mute);margin-top:8px}
+#over{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+#over .card{max-width:520px;padding:26px}
+#over h2{font-size:30px;line-height:1.1;margin:0 0 10px}
+#over p{margin:0 0 14px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.big{font-size:44px;font-weight:800;line-height:1}
+#pop{position:fixed;left:50%;top:18%;transform:translateX(-50%);font-weight:800;font-size:22px;pointer-events:none;opacity:0;z-index:11}
+#pop.go{animation:pop .9s}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,10px)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-30px)}}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a href="index.html" style="display:inline-block;margin:10px 0 0 max(4vw,14px);padding:6px 0;font:600 14px system-ui,sans-serif;color:inherit;opacity:.75">← Alle Spiele</a>
+<div class="band"><div class="wrap">
+<header>
+  <h1>Kritischer Pfad <span>Rush</span></h1>
+  <div class="stats">
+    <div class="stat" id="stTime"><b id="vTime">–</b><small>Zeit</small></div>
+    <div class="stat"><b id="vScore">0</b><small>Punkte</small></div>
+    <div class="stat"><b id="vCombo">×1</b><small>Combo</small></div>
+    <div class="stat"><b id="vLevel">1</b><small>Level</small></div>
+    <button class="ghost" id="bMenu">Menü</button>
+  </div>
+</header>
+<div id="bar">
+  <div class="chips" id="chips"></div>
+  <div id="instr">Wähle einen Modus.</div>
+  <div id="delayBox"><input id="dIn" inputmode="numeric" aria-label="Antwort in Tagen"><span>Tage</span><button id="dGo">Prüfen</button></div>
+  <button class="ghost" id="bHint">Tipp</button>
+  <div id="hint"></div>
+</div>
+<main>
+  <div class="card">
+    <h2>Vorgangsliste</h2>
+    <table><thead><tr><th>Vorgang</th><th>Bezeichnung</th><th class="n">Dauer</th><th>Vorg.</th></tr></thead><tbody id="list"></tbody></table>
+    <p class="note">Dauer in Tagen. Projektstart = 0, also FAZ des ersten Vorgangs = 0.</p>
+  </div>
+  <div class="card scroll"><div id="board"></div></div>
+</main>
+<div class="card scroll" id="ganttCard">
+  <h2>Gantt-Diagramm</h2>
+  <div id="gantt"></div>
+  <div class="legend">Klicke in jeder Zeile auf den Tag, an dem der Vorgang frühestens beginnt. Rot = kritischer Vorgang, schraffiert = Gesamtpuffer.</div>
+</div>
+</div></div>
+<div id="over"><div class="card" id="overIn"></div></div>
+<div id="pop"></div>
+<script>
+{
+const NAMES=["Lastenheft","Angebote einholen","Hardware bestellen","Server aufsetzen","Netzwerk verkabeln","Clients installieren","Software verteilen","Datenmigration","Firewall konfigurieren","Backup einrichten","WLAN einrichten","Drucker einbinden","Testphase","Schulung","Dokumentation","Rollout"];
+const PH={fwd:{n:"Vorwärts",f:["FAZ","FEZ"],t:"Vorwärtsrechnung: Trage FAZ und FEZ ein (Enter prüft).",h:"FAZ = größter FEZ aller Vorgänger (erster Vorgang: 0). FEZ = FAZ + Dauer."},
+bwd:{n:"Rückwärts",f:["SAZ","SEZ"],t:"Rückwärtsrechnung: Trage SEZ und SAZ ein, am besten von hinten nach vorne.",h:"Letzter Vorgang: SEZ = FEZ. Sonst SEZ = kleinster SAZ aller Nachfolger. SAZ = SEZ − Dauer."},
+puf:{n:"Puffer",f:["GP","FP"],t:"Puffer: Trage Gesamtpuffer (GP) und freien Puffer (FP) ein.",h:"GP = SAZ − FAZ. FP = kleinster FAZ der Nachfolger − eigener FEZ (letzter Vorgang: 0)."},
+crit:{n:"Kritischer Pfad",t:"Klicke alle Vorgänge des kritischen Pfads an.",h:"Kritisch sind alle Vorgänge mit Gesamtpuffer 0. Verzögert sich einer, verschiebt sich das Projektende."},
+gantt:{n:"Gantt",t:"Zeichne das Gantt-Diagramm: Klicke pro Vorgang auf seinen frühesten Starttag.",h:"Der Balken beginnt beim FAZ und ist so lang wie die Dauer. Er endet beim FEZ."},
+delay:{n:"Verzögerung",t:"",h:"Verschiebung des Projektendes = Verzögerung − Gesamtpuffer, mindestens 0."}};
+const RANKS=[[0,"Praktikant",6],[150,"Azubi im 1. Lehrjahr",5],[400,"Azubi kurz vor AP1",4],[800,"Junior-Admin",3],[1300,"Admin",2],[2000,"Senior-Projektleitung",1]];
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const L=i=>String.fromCharCode(65+i);
+let G={mode:null,level:1,score:0,streak:0,time:0,timer:null,net:null,phases:[],pi:0,solved:{},crit:new Set(),gantt:new Set(),delay:null,tries:{}};
+let best=0;try{best=+localStorage.getItem("kpr-best")||0}catch(e){}
+
+function gen(level){
+  const n=Math.min(5+level,10),ln=n<=6?4:n<=8?5:6,mid=ln-2;
+  const sizes=[1,...Array(mid).fill(1),1];let rest=n-2-mid;
+  while(rest>0){const k=rnd(1,mid);if(sizes[k]<3){sizes[k]++;rest--}}
+  const nodes=[],layers=[];
+  const pool=NAMES.slice().sort(()=>Math.random()-.5);
+  sizes.forEach((c,k)=>{layers[k]=[];for(let i=0;i<c;i++){const id=nodes.length;nodes.push({id,k,i,d:rnd(1,level<3?6:9),p:[],s:[],name:k==0?"Ist-Analyse":k==ln-1?"Abnahme":pool.pop()});layers[k].push(id)}});
+  for(let k=1;k<ln-1;k++)for(const id of layers[k]){
+    const a=pick(layers[k-1]);nodes[id].p.push(a);
+    if(Math.random()<.35){const c=nodes.filter(x=>x.k<k&&x.id!==a).map(x=>x.id);if(c.length)nodes[id].p.push(pick(c))}
+    nodes[id].p.forEach(p=>nodes[p].s.push(id));
+  }
+  const end=nodes[n-1];nodes.forEach(x=>{if(x.id<n-1&&!x.s.length){end.p.push(x.id);x.s.push(n-1)}});
+  nodes.forEach(x=>{x.p.sort((a,b)=>a-b);x.s.sort((a,b)=>a-b)});
+  for(const x of nodes){x.FAZ=x.p.length?Math.max(...x.p.map(p=>nodes[p].FEZ)):0;x.FEZ=x.FAZ+x.d}
+  for(const x of nodes.slice().reverse()){x.SEZ=x.s.length?Math.min(...x.s.map(s=>nodes[s].SAZ)):x.FEZ;x.SAZ=x.SEZ-x.d}
+  for(const x of nodes){x.GP=x.SAZ-x.FAZ;x.FP=x.s.length?Math.min(...x.s.map(s=>nodes[s].FAZ))-x.FEZ:0}
+  return {nodes,ln,sizes,end:end.FEZ};
+}
+
+function phasesFor(lv){return lv<=1?["fwd","crit","gantt"]:lv==2?["fwd","bwd","crit","gantt"]:["fwd","bwd","puf","crit","gantt","delay"]}
+
+function newRound(){
+  G.net=gen(G.level);G.phases=phasesFor(G.mode=="rush"?G.level:G.tlevel);G.pi=0;G.solved={};G.crit=new Set();G.gantt=new Set();G.tries={};
+  const N=G.net.nodes,cand=N.filter(x=>x.GP>0&&x.s.length);
+  const dn=cand.length&&Math.random()<.75?pick(cand):pick(N);
+  G.delay={id:dn.id,d:rnd(1,dn.GP+3)};
+  $("list").innerHTML=N.map(x=>`<tr><td><b>${L(x.id)}</b></td><td>${x.name}</td><td class="n">${x.d}</td><td>${x.p.map(L).join(", ")||"–"}</td></tr>`).join("");
+  renderBoard();$("ganttCard").style.display="none";startPhase();
+}
+
+function renderBoard(){
+  const {nodes,ln,sizes}=G.net,W=150,H=124,CX=210,RY=150,maxR=Math.max(...sizes);
+  const pos=x=>({x:x.k*CX,y:(maxR-sizes[x.k])*RY/2+x.i*RY});
+  const b=$("board");b.style.width=(ln-1)*CX+W+"px";b.style.height=(maxR-1)*RY+H+"px";
+  let svg=`<svg><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>`;
+  nodes.forEach(x=>x.s.forEach(s=>{const a=pos(x),c=pos(nodes[s]),x1=a.x+W,y1=a.y+H/2,x2=c.x-2,y2=c.y+H/2,m=(x1+x2)/2;
+    svg+=`<path data-e="${x.id}-${s}" d="M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar)"/>`}));
+  const inp=(x,f)=>`<input data-n="${x.id}" data-f="${f}" placeholder="${f}" inputmode="numeric" autocomplete="off" aria-label="${L(x.id)} ${f}">`;
+  b.innerHTML=svg+"</svg>"+nodes.map(x=>{const p=pos(x);return `<div class="node" id="n${x.id}" style="left:${p.x}px;top:${p.y}px">
+   <div class="r">${inp(x,"FAZ")}${inp(x,"FEZ")}</div>
+   <div class="mid"><b>${L(x.id)}</b><span>${x.name}</span></div>
+   <div class="r t3"><div title="Dauer"><b>${x.d}</b></div>${inp(x,"GP")}${inp(x,"FP")}</div>
+   <div class="r">${inp(x,"SAZ")}${inp(x,"SEZ")}</div></div>`}).join("");
+  b.querySelectorAll("input").forEach(el=>{
+    el.addEventListener("keydown",e=>{if(e.key=="Enter"){e.preventDefault();check(el)}});
+    el.addEventListener("change",()=>check(el));
+  });
+  b.querySelectorAll(".node").forEach(el=>el.addEventListener("click",()=>clickNode(+el.id.slice(1))));
+}
+
+const cur=()=>G.phases[G.pi];
+const curFields=()=>PH[cur()]?.f||[];
+const key=(n,f)=>n+f;
+
+function startPhase(){
+  const p=cur();
+  $("chips").innerHTML=G.phases.map((q,i)=>`<span class="chip ${i==G.pi?"on":i<G.pi?"done":""}">${PH[q].n}</span>`).join("");
+  $("hint").style.display="none";$("hint").textContent=PH[p].h;
+  $("delayBox").style.display=p=="delay"?"flex":"none";
+  if(p=="delay"){const x=G.net.nodes[G.delay.id];$("instr").textContent=`Vorgang ${L(x.id)} (${x.name}) verzögert sich um ${G.delay.d} Tage. Um wie viele Tage verschiebt sich das Projektende?`;$("dIn").value="";$("dIn").focus()}
+  else $("instr").textContent=PH[p].t;
+  document.querySelectorAll(".node").forEach(el=>el.classList.toggle("pick",p=="crit"));
+  if(p=="gantt"||G.phases.indexOf("gantt")<G.pi)renderGantt();
+  syncInputs();focusNext();
+}
+
+function syncInputs(){
+  const f=curFields();
+  document.querySelectorAll("#board input").forEach(el=>{
+    const n=+el.dataset.n,k=el.dataset.f,ok=G.solved[key(n,k)];
+    const act=f.includes(k)&&!ok;
+    el.disabled=!act;el.classList.toggle("act",act);el.classList.toggle("ok",!!ok);
+    if(ok)el.value=G.net.nodes[n][k];
+    else if(!act)el.value="";
+    if(!act&&!ok)el.placeholder=G.phases.includes(fieldPhase(k))?k:"";
+  });
+}
+const fieldPhase=k=>Object.keys(PH).find(p=>PH[p].f&&PH[p].f.includes(k));
+
+function order(){const f=curFields(),N=G.net.nodes,ids=cur()=="bwd"?N.map(x=>x.id).reverse():N.map(x=>x.id);const fs=cur()=="bwd"?["SEZ","SAZ"]:f;const o=[];ids.forEach(i=>fs.forEach(k=>o.push([i,k])));return o}
+function focusNext(){const o=order().find(([n,k])=>!G.solved[key(n,k)]);if(o){const el=document.querySelector(`#board input[data-n="${o[0]}"][data-f="${o[1]}"]`);if(el)el.focus({preventScroll:false})}}
+
+function check(el){
+  if(el.disabled||el.value.trim()==="")return;
+  const n=+el.dataset.n,k=el.dataset.f,v=parseInt(el.value.trim().replace(/[^0-9-]/g,""),10);
+  if(v===G.net.nodes[n][k]){G.solved[key(n,k)]=1;el.classList.remove("bad");good(10);syncInputs();
+    if(order().every(([a,b])=>G.solved[key(a,b)]))phaseDone();else focusNext();}
+  else{el.classList.remove("bad");void el.offsetWidth;el.classList.add("bad");bad(key(n,k));el.select()}
+}
+
+function clickNode(id){
+  if(cur()!="crit")return;const x=G.net.nodes[id],el=$("n"+id);
+  if(G.crit.has(id))return;
+  if(x.GP===0){G.crit.add(id);el.classList.add("crit");good(15);paintEdges();
+    if(G.net.nodes.filter(y=>y.GP===0).every(y=>G.crit.has(y.id)))phaseDone();}
+  else{el.classList.remove("bad");void el.offsetWidth;el.classList.add("bad");bad("c"+id)}
+}
+function paintEdges(){document.querySelectorAll("#board path[data-e]").forEach(p=>{const [a,b]=p.dataset.e.split("-").map(Number),na=G.net.nodes[a],nb=G.net.nodes[b];
+  const c=G.crit.has(a)&&G.crit.has(b)&&na.FEZ===nb.FAZ;p.style.stroke=c?"var(--red)":"";p.style.strokeWidth=c?3:1.6})}
+
+function renderGantt(){
+  const {nodes,end}=G.net,cw=30;$("ganttCard").style.display="block";const gc=$("gantt");gc.style.setProperty("--cw",cw+"px");
+  const showCrit=G.phases.indexOf("crit")<G.pi||cur()!="gantt";
+  let h=`<div class="g"><div></div><div class="days">${Array.from({length:end+1},(_,i)=>`<span>${i}</span>`).join("")}</div>`;
+  nodes.forEach(x=>{const done=G.gantt.has(x.id);
+    h+=`<div class="lab"><b>${L(x.id)}</b>${x.name}</div><div class="track ${done?"done":""}" data-n="${x.id}" tabindex="${done?-1:0}" style="width:${(end+1)*cw}px" aria-label="Zeile ${L(x.id)}">`+
+    (done?`<div class="barx ${showCrit&&x.GP===0?"crit":""}" style="left:${x.FAZ*cw}px;width:${x.d*cw}px">${x.d}</div>${x.GP>0?`<div class="buf" style="left:${x.FEZ*cw}px;width:${x.GP*cw}px"></div>`:""}`:"")+`</div>`});
+  gc.innerHTML=h+"</div>";
+  gc.querySelectorAll(".track:not(.done)").forEach(t=>t.addEventListener("click",e=>{
+    if(cur()!="gantt")return;const r=t.getBoundingClientRect(),day=Math.floor((e.clientX-r.left)/cw),x=nodes[+t.dataset.n];
+    if(day===x.FAZ){G.gantt.add(x.id);good(10);renderGantt();if(G.gantt.size===nodes.length)phaseDone()}
+    else{t.classList.remove("bad");void t.offsetWidth;t.classList.add("bad");bad("g"+x.id)}
+  }));
+}
+
+function checkDelay(){
+  if(cur()!="delay")return;const v=parseInt($("dIn").value,10);if(isNaN(v))return;
+  const x=G.net.nodes[G.delay.id],ans=Math.max(0,G.delay.d-x.GP);
+  if(v===ans){good(30);$("instr").textContent=ans>0?`Richtig: Verzögerung ${G.delay.d} − GP ${x.GP} = ${ans} Tage später fertig.`:`Richtig: Der Gesamtpuffer von ${x.GP} Tagen fängt die ${G.delay.d} Tage Verzögerung auf, keine Auswirkung.`;setTimeout(phaseDone,1400)}
+  else{bad("d");$("dIn").select()}
+}
+
+function good(p){G.streak++;const c=combo();G.score+=p*c;pop(`+${p*c}`);hud()}
+function bad(k){G.streak=0;G.score=Math.max(0,G.score-5);G.tries[k]=(G.tries[k]||0)+1;
+  if(G.mode=="rush"){G.time=Math.max(0,G.time-3);pop("−3 s")}else if(G.tries[k]>=2)$("hint").style.display="block";hud()}
+const combo=()=>Math.min(5,1+Math.floor(G.streak/4));
+function pop(t){const p=$("pop");p.textContent=t;p.classList.remove("go");void p.offsetWidth;p.classList.add("go")}
+
+function phaseDone(){
+  G.score+=25;if(G.mode=="rush")G.time+=8;G.pi++;hud();
+  if(G.pi<G.phases.length)return startPhase();
+  G.score+=50;if(G.mode=="rush"){G.time+=15;G.level++}
+  $("chips").innerHTML=G.phases.map(q=>`<span class="chip done">${PH[q].n}</span>`).join("");
+  $("delayBox").style.display="none";$("instr").textContent=`Netzplan gelöst! Projektdauer: ${G.net.end} Tage. +50`;
+  hud();
+  if(G.mode=="rush")setTimeout(()=>{if(G.mode=="rush"&&G.time>0)newRound()},1600);
+  else showOver(`<h2>Netzplan gelöst</h2><p>Projektdauer ${G.net.end} Tage, kritischer Pfad ${G.net.nodes.filter(x=>x.GP===0).map(x=>L(x.id)).join("–")}.</p><div class="btns"><button id="oNext">Nächster Netzplan</button><button class="ghost" id="oMenu">Menü</button></div>`);
+}
+
+function hud(){
+  $("vScore").textContent=G.score;$("vCombo").textContent="×"+combo();$("vLevel").textContent=G.mode=="rush"?G.level:G.tlevel||1;
+  $("vTime").textContent=G.mode=="rush"?Math.floor(G.time/60)+":"+String(Math.floor(G.time%60)).padStart(2,"0"):"∞";
+  $("stTime").classList.toggle("low",G.mode=="rush"&&G.time<30);
+}
+
+function startRush(){G.mode="rush";G.level=1;G.score=0;G.streak=0;G.time=240;hideOver();newRound();hud();
+  clearInterval(G.timer);G.timer=setInterval(()=>{G.time-=.25;if(G.time<=0){G.time=0;gameOver()}hud()},250)}
+function startTrain(lv){G.mode="train";G.tlevel=lv;G.level=lv;G.score=0;G.streak=0;clearInterval(G.timer);hideOver();newRound();hud()}
+
+function gameOver(){clearInterval(G.timer);G.mode="over";
+  const r=RANKS.filter(x=>G.score>=x[0]).pop(),nb=G.score>best;if(nb){best=G.score;try{localStorage.setItem("kpr-best",best)}catch(e){}}
+  showOver(`<h2>Zeit abgelaufen</h2><div class="big">${G.score}</div><p>Punkte, Level ${G.level} erreicht.${nb?" Neuer Rekord!":` Rekord: ${best}`}</p><p>Rang: <b>${r[1]}</b> (Note ${r[2]})</p><div class="btns"><button id="oRush">Nochmal</button><button class="ghost" id="oMenu">Menü</button></div>`)}
+
+function menu(){clearInterval(G.timer);
+  showOver(`<h2>Netzplan unter Zeitdruck</h2><p>Berechne FAZ, FEZ, SAZ, SEZ und Puffer, finde den kritischen Pfad, zeichne das Gantt-Diagramm und beantworte die Verzögerungsfrage, genau wie in der AP1.</p>
+  <p><b>Rush:</b> 4 Minuten, jeder gelöste Schritt bringt Zeit, Fehler kosten 3 Sekunden. Die Netzpläne werden mit jedem Level größer.${best?` Rekord: <b>${best}</b>`:""}</p>
+  <div class="btns"><button id="oRush">Rush starten</button></div>
+  <p style="margin-top:16px"><b>Training</b> ohne Uhr, mit Tipps nach zwei Fehlern:</p>
+  <div class="btns"><button class="ghost" data-t="1">Leicht</button><button class="ghost" data-t="2">Mittel</button><button class="ghost" data-t="3">Wie in der Prüfung</button></div>`)}
+
+function showOver(h){$("overIn").innerHTML=h;$("over").style.display="flex";
+  $("oRush")?.addEventListener("click",startRush);$("oMenu")?.addEventListener("click",menu);
+  $("oNext")?.addEventListener("click",()=>startTrain(G.tlevel));
+  $("overIn").querySelectorAll("[data-t]").forEach(b=>b.addEventListener("click",()=>startTrain(+b.dataset.t)));
+  $("overIn").querySelector("button")?.focus()}
+function hideOver(){$("over").style.display="none"}
+
+$("bMenu").addEventListener("click",menu);
+$("bHint").addEventListener("click",()=>{const h=$("hint");h.style.display=h.style.display=="block"?"none":"block";if(G.mode=="rush"&&h.style.display=="block"){G.time=Math.max(0,G.time-5);pop("Tipp −5 s");hud()}});
+$("dGo").addEventListener("click",checkDelay);
+$("dIn").addEventListener("keydown",e=>{if(e.key=="Enter")checkDelay()});
+G.tlevel=1;G.net=gen(3);G.phases=phasesFor(3);G.mode="idle";
+$("list").innerHTML=G.net.nodes.map(x=>`<tr><td><b>${L(x.id)}</b></td><td>${x.name}</td><td class="n">${x.d}</td><td>${x.p.map(L).join(", ")||"–"}</td></tr>`).join("");
+renderBoard();document.querySelectorAll("#board input").forEach(el=>el.disabled=true);hud();menu();
+}
+</script>
+</body>
+</html>

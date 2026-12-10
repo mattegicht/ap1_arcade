@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subnet Sniper</title>
+<meta name="claude:search" content="Ein Arcade-Lernspiel für IP-Adressierung und Subnetting zur IT-Abschlussprüfung Teil 1. Adressen, Masken und Zahlen schweben über ein Blaupausen-Raster, und man schießt die Ziele ab, die die Frage beantworten: Netz- und Broadcastadresse, Hostbereich, CIDR, APIPA, private Adressen, IPv6-Kurzschreibweise. Mit Leben, Combo und Leveln im Rush-Modus oder in Ruhe im Training.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: fast arcade shooter with exam-exact content
+   IDEA: an engineering datasheet / network blueprint used as a shooting range
+   PICTURE: the live range itself, a gridded field with drifting address targets and a scope cursor
+   COLOUR and TYPE: cobalt strip, white, black, pale blue zones; Space Grotesk + Inter
+   LAYOUT: stats, mission strip with timer, big range, solution strip */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0d14,#e8ecf8);--mute:light-dark(#5a6275,#9aa3ba);--cob:#1240e0;--pale:light-dark(#eef2ff,#121a33);--line:light-dark(#c9d3f5,#26345f);--hit:light-dark(#1240e0,#7d9bff);--bad:light-dark(#d1242f,#ff5a63)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.top{background:var(--cob);color:#fff}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px)}
+header{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:end;justify-content:space-between;padding:18px 0}
+h1{font:700 clamp(30px,5vw,46px)/1.05 "Space Grotesk",sans-serif;margin:0;letter-spacing:-.02em}
+.stats{display:flex;gap:22px;flex-wrap:wrap;align-items:end}
+.stat b{display:block;font:700 26px/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat small{font-size:13px;opacity:.8}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:6px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+.top button{border-color:#fff;background:transparent;color:#fff}
+button:focus-visible{outline:3px solid #ffb400;outline-offset:2px}
+#mission{background:var(--pale);border-bottom:1px solid var(--line)}
+#mission .wrap{display:flex;gap:10px 20px;align-items:center;flex-wrap:wrap;padding-block:14px}
+#tag{font:600 13px Inter;background:var(--cob);color:#fff;border-radius:99px;padding:3px 10px;white-space:nowrap}
+#prompt{flex:1 1 360px;font:600 clamp(17px,2.2vw,21px)/1.3 "Space Grotesk",sans-serif}
+#left{font-size:14px;color:var(--mute);white-space:nowrap}
+#tbar{height:6px;background:var(--line)}
+#tbar i{display:block;height:100%;width:100%;background:var(--cob);transition:width .25s linear}
+#tbar i.low{background:var(--bad)}
+#field{position:relative;height:clamp(380px,58vh,620px);overflow:hidden;background-color:var(--bg);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:40px 40px;cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cg fill='none' stroke='%23d1242f' stroke-width='2'%3E%3Ccircle cx='20' cy='20' r='12'/%3E%3Cpath d='M20 2v10M20 28v10M2 20h10M28 20h10'/%3E%3C/g%3E%3C/svg%3E") 20 20,crosshair;border-bottom:1px solid var(--line)}
+.tg{position:absolute;left:0;top:0;padding:8px 14px;border-radius:999px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font:600 16px "Space Grotesk",sans-serif;white-space:nowrap;cursor:inherit;min-height:40px;box-shadow:0 3px 0 var(--ink);will-change:transform}
+.tg:hover{background:var(--pale)}
+.tg.hit{background:var(--hit);color:#fff;border-color:var(--hit);box-shadow:none;animation:burst .45s forwards;pointer-events:none}
+.tg.miss{background:var(--bad);color:#fff;border-color:var(--bad);animation:shake .3s}
+.tg.reveal{border-color:var(--hit);border-style:dashed;color:var(--hit)}
+.tg.dim{opacity:.35}
+@keyframes burst{0%{scale:1}40%{scale:1.25}100%{scale:1.6;opacity:0}}
+@keyframes shake{25%{translate:-5px 0}75%{translate:5px 0}}
+.mark{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid var(--mute);pointer-events:none;animation:fade .6s forwards}
+@keyframes fade{to{opacity:0;scale:2}}
+#sol .wrap{padding-block:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;min-height:72px}
+#solT{flex:1 1 400px;color:var(--mute)}
+#solT b{color:var(--ink)}
+#next{display:none}
+#over{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.card{background:var(--bg);border:2px solid var(--ink);border-radius:10px;padding:26px;max-width:540px;box-shadow:0 8px 0 var(--cob)}
+.card h2{font:700 30px/1.1 "Space Grotesk",sans-serif;margin:0 0 10px}
+.card p{margin:0 0 14px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.big{font:700 46px/1 "Space Grotesk",sans-serif}
+#pop{position:fixed;left:50%;top:22%;transform:translateX(-50%);font:700 24px "Space Grotesk";pointer-events:none;opacity:0;z-index:11;color:var(--cob)}
+#pop.go{animation:pop .9s}
+@keyframes pop{0%{opacity:0;translate:0 10px}20%{opacity:1}100%{opacity:0;translate:0 -30px}}
+@media(max-width:600px){.tg{font-size:14px;padding:6px 10px}.stats{gap:14px}.stat b{font-size:22px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a href="index.html" style="display:inline-block;margin:10px 0 0 max(4vw,14px);padding:6px 0;font:600 14px system-ui,sans-serif;color:inherit;opacity:.75">← Alle Spiele</a>
+<div class="top"><div class="wrap"><header>
+  <h1>Subnet Sniper</h1>
+  <div class="stats">
+    <div class="stat"><b id="vLives">♥♥♥</b><small>Leben</small></div>
+    <div class="stat"><b id="vScore">0</b><small>Punkte</small></div>
+    <div class="stat"><b id="vCombo">×1</b><small>Combo</small></div>
+    <div class="stat"><b id="vLevel">1</b><small>Level</small></div>
+    <button id="bMenu">Menü</button>
+  </div>
+</header></div></div>
+<div id="mission"><div class="wrap"><span id="tag">Bereit</span><div id="prompt">Wähle einen Modus.</div><span id="left"></span></div></div>
+<div id="tbar"><i id="tfill"></i></div>
+<div id="field" aria-label="Schießstand"></div>
+<div id="sol"><div class="wrap"><div id="solT">Triff nur die richtigen Ziele. Ein Fehlschuss oder eine abgelaufene Zeit kostet ein Leben. Mit Tab und Enter geht es auch per Tastatur.</div><button id="next">Weiter</button></div></div>
+<div id="over"><div class="card" id="overIn"></div></div>
+<div id="pop"></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const n2ip=n=>[n>>>24,n>>>16&255,n>>>8&255,n&255].join(".");
+const ip2n=s=>s.split(".").reduce((a,b)=>a*256+ +b,0)>>>0;
+const msk=p=>p===0?0:(0xFFFFFFFF<<(32-p))>>>0;
+const hx=(a,b)=>"0123456789abcdef"[rnd(a,b)];
+function randNet(p){
+  const base=pick([()=>ip2n(`192.168.${rnd(0,254)}.0`),()=>ip2n(`10.${rnd(0,255)}.${rnd(0,255)}.0`),()=>ip2n(`172.${rnd(16,31)}.${rnd(0,255)}.0`)])();
+  return ((base+(p>24?rnd(0,255):0))&msk(p))>>>0;
+}
+// each generator returns {tag, q, opts:[[label,correct]], ex}
+const T={
+ apipa:()=>{const ok=`169.254.${rnd(1,254)}.${rnd(1,254)}`;return{tag:"APIPA",q:"Ein PC erreicht keinen DHCP-Server. Triff die Adresse, die er sich selbst gibt.",
+   opts:[[ok,1],[`192.168.${rnd(0,9)}.${rnd(2,254)}`,0],[`169.255.${rnd(1,254)}.${rnd(1,254)}`,0],["127.0.0.1",0],[`10.0.${rnd(0,9)}.${rnd(2,254)}`,0],["0.0.0.0",0],[`172.16.${rnd(0,9)}.${rnd(2,254)}`,0]],
+   ex:"APIPA nutzt <b>169.254.0.0/16</b>. Sieht man so eine Adresse, wurde kein DHCP-Server erreicht."}},
+ priv:()=>{const ok=shuf([`10.${rnd(0,255)}.${rnd(0,255)}.${rnd(1,254)}`,`172.${rnd(16,31)}.${rnd(0,255)}.${rnd(1,254)}`,`192.168.${rnd(0,255)}.${rnd(1,254)}`]).slice(0,rnd(2,3));
+   return{tag:"Privat",q:"Triff alle privaten IPv4-Adressen (RFC 1918).",opts:[...ok.map(o=>[o,1]),[`172.${pick([15,32,33])}.${rnd(0,255)}.${rnd(1,254)}`,0],[`192.169.${rnd(0,255)}.${rnd(1,254)}`,0],[`11.${rnd(0,255)}.${rnd(0,255)}.${rnd(1,254)}`,0],["8.8.8.8",0],[`193.168.${rnd(0,255)}.${rnd(1,254)}`,0]],
+   ex:"Privat sind <b>10.0.0.0/8</b>, <b>172.16.0.0 – 172.31.255.255</b> (/12) und <b>192.168.0.0/16</b>."}},
+ mask:L=>{const p=rnd(L<3?16:9,30),c=[p,p-1,p+1,p-2,p+2,p-8].filter(x=>x>0&&x<=32);return{tag:"Maske",q:`Triff die Subnetzmaske für /${p}.`,
+   opts:[...new Set(c)].map(x=>[n2ip(msk(x)),x===p]),ex:`/${p} heißt ${p} Einsen von links: <b>${n2ip(msk(p))}</b>.`}},
+ cidr:()=>{const p=rnd(17,30);return{tag:"CIDR",q:`Welches Präfix hat die Maske ${n2ip(msk(p))}?`,
+   opts:[...new Set([p,p-1,p+1,p-2,p+2,p-8])].map(x=>["/"+x,x===p]),ex:`Zähle die Einsen: ${n2ip(msk(p))} = <b>/${p}</b>.`}},
+ hostc:L=>{const p=rnd(L<3?24:20,30),h=32-p,v=2**h-2;return{tag:"Hosts",q:`Wie viele Hosts kann man in einem /${p}-Netz adressieren?`,
+   opts:[...new Set([v,2**h,2**h-1,2**(h+1)-2,2**(h-1)-2,h])].filter(x=>x>0).map(x=>[String(x),x===v]),ex:`2<sup>${h}</sup> − 2 = <b>${v}</b> (Netz- und Broadcastadresse abziehen).`}},
+ bin:()=>{const v=pick([128,192,224,240,248,252,254,255]),b=v.toString(2).padStart(8,"0");return{tag:"Binär",q:`Welche Dezimalzahl ist ${b}?`,
+   opts:[...new Set([v,v^1,v^2,v^4,(v<<1)&255,v>>1])].filter(x=>x>0).map(x=>[String(x),x===v]),ex:`${b} = <b>${v}</b>. Maskenwerte: 128, 192, 224, 240, 248, 252, 254, 255.`}},
+ net:()=>{const p=rnd(18,30),net=randNet(p),sz=2**(32-p),ip=net+rnd(1,sz-2),bc=net+sz-1;
+   const o=[[n2ip(net),1],[n2ip(bc),0],[n2ip(ip),0],[n2ip(net+sz),0],[n2ip((ip&msk(24))>>>0),net!==((ip&msk(24))>>>0)?0:1],[n2ip(net+1),0]];
+   return{tag:"Netzadresse",q:`Triff die Netzadresse von ${n2ip(ip)}/${p}.`,opts:o.filter(x=>x[1]||x[0]!==n2ip(net)),ex:`IP UND Maske ${n2ip(msk(p))} → <b>${n2ip(net)}</b> (Blockgröße ${sz}).`}},
+ bc:()=>{const p=rnd(18,30),net=randNet(p),sz=2**(32-p),ip=net+rnd(1,sz-2),bc=net+sz-1;
+   const o=[[n2ip(bc),1],[n2ip(net),0],[n2ip(bc-1),0],[n2ip(bc+sz),0],[n2ip((ip|255)>>>0),0],[n2ip(ip),0]];
+   return{tag:"Broadcast",q:`Triff die Broadcastadresse von ${n2ip(ip)}/${p}.`,opts:o.filter(x=>x[1]||x[0]!==n2ip(bc)),ex:`Netz ${n2ip(net)} + Blockgröße ${sz} − 1 = <b>${n2ip(bc)}</b>.`}},
+ hosts:()=>{const p=rnd(24,29),net=randNet(p),sz=2**(32-p),bc=net+sz-1,gw=Math.random()<.5,g=net+1;
+   const pool=[];for(let i=gw?2:1;i<sz-1;i++)pool.push(net+i);const ok=shuf(pool).slice(0,rnd(2,3));
+   const o=[...ok.map(x=>[n2ip(x),1]),[n2ip(net),0],[n2ip(bc),0],[n2ip(bc+rnd(2,9)),0],[n2ip(net-rnd(2,9)),0]];if(gw)o.push([n2ip(g),0]);
+   return{tag:gw?"Statische IP":"Hostbereich",q:gw?`Der PC soll eine statische IP im Netz ${n2ip(net)}/${p} bekommen, Gateway ${n2ip(g)}. Triff alle erlaubten Adressen.`:`Triff alle nutzbaren Hostadressen in ${n2ip(net)}/${p}.`,
+   opts:o,ex:`Netz ${n2ip(net)}, Broadcast ${n2ip(bc)}, Hosts <b>${n2ip(net+1)} – ${n2ip(bc-1)}</b>${gw?`, ohne das Gateway ${n2ip(g)}`:""}.`}},
+ sub:()=>{const k=pick([2,4,8]),i=rnd(2,k),x=rnd(0,254),sz=256/k,base=ip2n(`192.168.${x}.0`),ok=base+(i-1)*sz;
+   const o=[[n2ip(ok),1],[n2ip(base+i*sz),i<k?0:1],[n2ip(ok+1),0],[n2ip(ok-1),0],[n2ip(base+(i-2)*sz),0],[`192.168.${x+1}.0`,0]];
+   return{tag:"Subnetting",q:`192.168.${x}.0/24 wird in ${k} gleich große Subnetze geteilt. Triff die Netzadresse des ${i}. Subnetzes.`,opts:o.filter(y=>y[1]!==1||y[0]===n2ip(ok)),ex:`${k} Subnetze → /${24+Math.log2(k)}, Blockgröße ${sz}. Das ${i}. beginnt bei ${(i-1)}·${sz} = <b>${n2ip(ok)}</b>.`}},
+ bad:()=>{const v=[`192.168.${rnd(0,255)}.${rnd(256,299)}`,`10.${rnd(256,400)}.${rnd(0,255)}.1`,`172.16.${rnd(0,255)}`,`${rnd(1,223)}.${rnd(0,255)}.${rnd(0,255)}.${rnd(0,255)}.${rnd(1,9)}`],ok=shuf(v).slice(0,2);
+   return{tag:"Ungültig",q:"Triff alle ungültigen IPv4-Adressen.",opts:[...ok.map(x=>[x,1]),[`192.168.${rnd(0,255)}.${rnd(1,254)}`,0],[`10.${rnd(0,255)}.${rnd(0,255)}.255`,0],[`255.255.${pick([0,128,252])}.0`,0],[`${rnd(1,223)}.${rnd(0,255)}.0.${rnd(1,254)}`,0]],
+   ex:"IPv4 hat genau <b>4 Oktette</b>, jedes zwischen <b>0 und 255</b>."}},
+ v6s:()=>{const X="0"+hx(1,15)+hx(0,15)+"0",Y="00"+hx(1,15)+hx(0,15),Z=hx(1,15)+hx(0,15)+hx(0,15)+hx(0,15),c=s=>s.replace(/^0+(?=.)/,"");
+   const full=["2001","0db8",X,"0000","0000",Y,"0000",Z].join(":"),ok=`2001:db8:${c(X)}::${c(Y)}:0:${Z}`;
+   return{tag:"IPv6",q:`Triff die gültige Kurzschreibweise von ${full}.`,opts:[[ok,1],[`2001:db8:${c(X).slice(0,-1)}::${c(Y)}:0:${Z}`,0],[`2001:db8:${c(X)}::${c(Y)}::${Z}`,0],[`2001:db8:${c(X)}:${c(Y)}:0:${Z}`,0],[`2001:db8:${c(X)}::${c(Y)}:${Z}`,0]],
+   ex:"Nur <b>führende</b> Nullen je Block weglassen, und <b>::</b> darf nur einmal vorkommen (für die längste Nullfolge)."}},
+ v6n:()=>{const p=pick([48,52,56,60]),v=2**(64-p);return{tag:"IPv6-Netze",q:`Wie viele /64-Subnetze kann man aus einem /${p}-Präfix bilden?`,
+   opts:[...new Set([v,v-2,64-p,2**(64-p+1),2**(64-p-1),2**(128-64-p+8)])].filter(x=>x>0).map(x=>[String(x),x===v]),ex:`64 − ${p} = ${64-p} Bit für Subnetze → 2<sup>${64-p}</sup> = <b>${v}</b>.`}}
+};
+const POOLS={1:["apipa","priv","mask","hostc","bin"],2:["apipa","priv","mask","hostc","bin","cidr","net","bc","bad"],3:["mask","cidr","net","bc","hosts","sub","bad","hostc","priv"],4:Object.keys(T)};
+const poolFor=l=>POOLS[Math.min(4,l)];
+
+let G={mode:"idle",lives:3,score:0,streak:0,level:1,wave:0,tgs:[],need:0,t:0,tmax:20,raf:0,last:0,busy:false,pool:[]};
+let best=0;try{best=+localStorage.getItem("ss-best")||0}catch(e){}
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function newWave(){
+  const types=G.pool,k=pick(types.filter(x=>x!==G.lastT)||types);G.lastT=k;
+  const w=T[k](G.level);const seen=new Set();let opts=w.opts.filter(o=>!seen.has(o[0])&&seen.add(o[0]));
+  const ok=opts.filter(o=>o[1]),no=shuf(opts.filter(o=>!o[1])).slice(0,Math.max(3,6-ok.length+(G.level>2?1:0)));opts=shuf([...ok,...no]);
+  G.cur=w;G.need=ok.length;G.busy=false;
+  $("tag").textContent=w.tag;$("prompt").textContent=w.q;$("left").textContent=G.need>1?`${G.need} Ziele`:"1 Ziel";
+  $("solT").textContent="";$("next").style.display="none";
+  const f=$("field"),W=f.clientWidth,H=f.clientHeight;f.innerHTML="";G.tgs=[];
+  const sp=reduce||G.mode=="train"&&G.tl==0?0:(G.mode=="train"?28:34+G.level*9);
+  opts.forEach(([label,c],i)=>{
+    const b=document.createElement("button");b.className="tg";b.textContent=label;f.appendChild(b);
+    const bw=b.offsetWidth,bh=b.offsetHeight;let x,y,tries=0;
+    do{x=rnd(8,Math.max(8,W-bw-8));y=rnd(8,Math.max(8,H-bh-8));tries++}while(tries<60&&G.tgs.some(t=>x<t.x+t.w+10&&x+bw+10>t.x&&y<t.y+t.h+10&&y+bh+10>t.y));
+    const a=Math.random()*Math.PI*2,s=sp*(.7+Math.random()*.6);
+    const t={el:b,c:!!c,x,y,w:bw,h:bh,vx:Math.cos(a)*s,vy:Math.sin(a)*s,dead:false};G.tgs.push(t);
+    b.style.transform=`translate(${x}px,${y}px)`;
+    b.addEventListener("click",e=>{e.stopPropagation();shoot(t)});
+  });
+  G.tmax=G.mode=="rush"?Math.max(11,22-G.level*1.5)+G.need*2:0;G.t=G.tmax;bar();
+}
+
+function shoot(t){
+  if(G.busy||t.dead)return;
+  if(t.c){t.dead=true;t.el.classList.add("hit");G.streak++;const p=10*combo();G.score+=p;pop("+"+p);G.need--;
+    $("left").textContent=G.need>0?`noch ${G.need}`:"";
+    if(G.need===0)waveEnd(true)}
+  else{t.el.classList.remove("miss");void t.el.offsetWidth;t.el.classList.add("miss");G.streak=0;
+    if(G.mode=="rush"){loseLife();if(G.lives>0)waveEnd(false,"Falsches Ziel.")}else{$("solT").innerHTML="Daneben. "+G.cur.ex}}
+  hud();
+}
+function loseLife(){G.lives--;hud();if(G.lives<=0){G.busy=true;reveal();$("solT").innerHTML="<b>Lösung:</b> "+G.cur.ex;setTimeout(gameOver,1600)}}
+function reveal(){G.tgs.forEach(t=>{if(!t.dead)t.el.classList.add(t.c?"reveal":"dim")})}
+
+function waveEnd(won,why){
+  G.busy=true;
+  if(won){const bonus=20+(G.mode=="rush"?Math.round(G.t)*2:0);G.score+=bonus;pop(`Sauber! +${bonus}`);G.wave++;
+    if(G.mode=="rush"&&G.wave%3==0){G.level++;G.pool=poolFor(G.level)}}
+  else reveal();
+  $("solT").innerHTML=(won?"":`${why} `)+"<b>Lösung:</b> "+G.cur.ex;hud();
+  if(G.mode=="rush")setTimeout(()=>{if(G.mode=="rush"&&G.lives>0)newWave()},won?1700:2600);
+  else{$("next").style.display="inline-block";$("next").focus()}
+}
+
+function loop(ts){
+  const dt=Math.min(.05,(ts-(G.last||ts))/1000);G.last=ts;
+  if(G.mode=="rush"||G.mode=="train"){
+    const f=$("field"),W=f.clientWidth,H=f.clientHeight;
+    for(const t of G.tgs){if(t.dead)continue;t.x+=t.vx*dt;t.y+=t.vy*dt;
+      if(t.x<0){t.x=0;t.vx=Math.abs(t.vx)}if(t.x+t.w>W){t.x=Math.max(0,W-t.w);t.vx=-Math.abs(t.vx)}
+      if(t.y<0){t.y=0;t.vy=Math.abs(t.vy)}if(t.y+t.h>H){t.y=Math.max(0,H-t.h);t.vy=-Math.abs(t.vy)}
+      t.el.style.transform=`translate(${t.x}px,${t.y}px)`}
+    if(G.mode=="rush"&&!G.busy){G.t-=dt;if(G.t<=0){G.t=0;G.streak=0;loseLife();if(G.lives>0)waveEnd(false,"Zeit abgelaufen.")}bar()}
+  }
+  G.raf=requestAnimationFrame(loop);
+}
+function bar(){const i=$("tfill");const r=G.tmax?G.t/G.tmax:1;i.style.width=r*100+"%";i.classList.toggle("low",G.tmax&&r<.3)}
+const combo=()=>Math.min(5,1+Math.floor(G.streak/4));
+function pop(t){const p=$("pop");p.textContent=t;p.classList.remove("go");void p.offsetWidth;p.classList.add("go")}
+function hud(){$("vLives").textContent=G.mode=="train"?"∞":"♥".repeat(Math.max(0,G.lives))+"♡".repeat(Math.max(0,3-G.lives));
+  $("vScore").textContent=G.score;$("vCombo").textContent="×"+combo();$("vLevel").textContent=G.level}
+
+function startRush(){G.mode="rush";G.lives=3;G.score=0;G.streak=0;G.level=1;G.wave=0;G.pool=poolFor(1);hideOver();hud();newWave()}
+function startTrain(l){G.mode="train";G.tl=l;G.level=l==0?1:l;G.score=0;G.streak=0;G.pool=l==0?poolFor(4):poolFor(l);G.tl=l;hideOver();hud();newWave()}
+function gameOver(){G.mode="over";const nb=G.score>best;if(nb){best=G.score;try{localStorage.setItem("ss-best",best)}catch(e){}}
+  const r=G.score>=1500?"Netzwerk-Scharfschütze":G.score>=800?"Subnet-Profi":G.score>=350?"Solider Admin":G.score>=120?"Azubi mit Potenzial":"Ping ins Leere";
+  showOver(`<h2>Keine Leben mehr</h2><div class="big">${G.score}</div><p>Punkte, ${G.wave} Wellen geschafft, Level ${G.level}.${nb?" Neuer Rekord!":` Rekord: ${best}`}</p><p>Rang: <b>${r}</b></p><div class="btns"><button id="oRush">Nochmal</button><button class="ghost" id="oMenu">Menü</button></div>`)}
+function menu(){G.mode="idle";showOver(`<h2>Triff die richtigen Adressen</h2><p>Adressen, Masken und Zahlen schweben über das Feld. Schieß nur die ab, die die Frage beantworten: Netz- und Broadcastadresse, Hostbereich, CIDR, APIPA, private Netze, IPv6.</p>
+  <p><b>Rush:</b> 3 Leben. Ein Fehlschuss oder eine abgelaufene Zeit kostet eins. Alle 3 Wellen wird es schneller und schwerer.${best?` Rekord: <b>${best}</b>`:""}</p>
+  <div class="btns"><button id="oRush">Rush starten</button></div>
+  <p style="margin-top:16px"><b>Training</b> ohne Leben und Uhr, mit Lösungsweg nach jeder Welle:</p>
+  <div class="btns"><button class="ghost" data-t="1">Grundlagen</button><button class="ghost" data-t="3">Subnetting</button><button class="ghost" data-t="4">Alles inkl. IPv6</button><button class="ghost" data-t="0">Alles, Ziele stehen still</button></div>`)}
+function showOver(h){$("overIn").innerHTML=h;$("over").style.display="flex";
+  $("oRush")?.addEventListener("click",startRush);$("oMenu")?.addEventListener("click",menu);
+  $("overIn").querySelectorAll("[data-t]").forEach(b=>b.addEventListener("click",()=>startTrain(+b.dataset.t)));$("overIn").querySelector("button")?.focus()}
+function hideOver(){$("over").style.display="none"}
+
+$("bMenu").addEventListener("click",menu);
+$("next").addEventListener("click",newWave);
+$("field").addEventListener("click",e=>{const r=e.currentTarget.getBoundingClientRect(),m=document.createElement("div");m.className="mark";m.style.left=e.clientX-r.left+"px";m.style.top=e.clientY-r.top+"px";e.currentTarget.appendChild(m);setTimeout(()=>m.remove(),600)});
+window.__ss={T,G};
+hud();menu();G.raf=requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

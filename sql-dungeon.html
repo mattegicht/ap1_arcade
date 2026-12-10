@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL Dungeon</title>
+<meta name="claude:search" content="Ein SQL-Lernspiel für die IT-Abschlussprüfung Teil 1. Man erkundet einen Dungeon aus 23 Räumen in fünf Etagen; jede Tür öffnet sich nur mit der richtigen SQL-Abfrage auf eine echte Datenbank mit Mitarbeitern, Kunden, Tickets, Geräten und Raumzugriffen: SELECT, WHERE, LIKE, BETWEEN, IS NULL, DISTINCT, COUNT, SUM, AVG, GROUP BY, HAVING, JOIN, INSERT, UPDATE und DELETE. Dunkle Steinoptik mit Fackellicht, Karte, Gold und Hinweisen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: adventure framing, exam-exact SQL underneath, explanations short and plain
+   IDEA: a dungeon crawl where each locked door is a table puzzle; the query is the key
+   PICTURE: the dungeon map of 23 rooms with torchlight on the current door, plus the live query console
+   COLOUR and TYPE: night stone palette in both themes, torch amber, coin gold, ice-blue for SQL; Pixelify Sans + JetBrains Mono + Inter
+   LAYOUT: title + gold; left task, editor, result; right map and schema; stacks map-first on phones */
+:root{color-scheme:dark;--bg:#141317;--stone:#1e1d23;--stone2:#2a2830;--line:#38353f;--ink:#ecebef;--mute:#a19fab;--torch:#ff9f1c;--gold:#e8c547;--ice:#7cc7ff;--red:#ff5d5d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(900px 500px at 15% -10%,#2b2218,transparent),var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,28px) max(4vw,14px)}
+header{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:end;justify-content:space-between}
+h1{font:700 clamp(34px,5.5vw,52px)/1 "Pixelify Sans",sans-serif;margin:0;color:var(--torch);text-shadow:0 0 18px #ff9f1c55}
+.stats{display:flex;gap:22px;align-items:end;flex-wrap:wrap}
+.stat b{display:block;font:700 26px/1 "Pixelify Sans";color:var(--gold);white-space:nowrap}
+.stat small{font-size:13px;color:var(--mute)}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--line);background:var(--stone2);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--torch)}
+button.pri{background:var(--torch);border-color:var(--torch);color:#1b1206}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--torch);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;grid-template-areas:"task map" "task schema";grid-template-rows:auto 1fr;gap:16px 20px;margin-top:20px;align-items:start}
+#taskBox{grid-area:task}#mapBox{grid-area:map}#schemaBox{grid-area:schema}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:"map" "task" "schema";grid-template-rows:auto}}
+.card{background:var(--stone);border:1px solid var(--line);border-radius:10px;padding:18px}
+.fl{font:500 14px "Pixelify Sans";color:var(--torch);margin:0}
+#rname{font:700 clamp(24px,3vw,32px)/1.1 "Pixelify Sans";margin:4px 0 8px}
+#rflav{color:var(--mute);margin:0 0 10px;font-style:italic}
+#rtask{font-size:17px;margin:0}
+#rtask code,.hintbox code{font-family:"JetBrains Mono",monospace;color:var(--ice);font-size:.92em}
+.ed{margin-top:14px}
+textarea{width:100%;min-height:130px;resize:vertical;background:#0f0e12;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font:15px/1.5 "JetBrains Mono",monospace;tab-size:2}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.row .sp{flex:1}
+.k{font-size:13px;color:var(--mute)}
+#msg{margin-top:12px;min-height:24px}
+#msg .ok{color:var(--gold);font-weight:700}
+#msg .no{color:var(--red);font-weight:600}
+.hintbox{margin-top:10px;padding:10px 14px;border-left:3px solid var(--torch);background:#ff9f1c12;border-radius:0 6px 6px 0;display:none}
+.res{margin-top:14px;overflow:auto;max-height:360px;border:1px solid var(--line);border-radius:8px}
+.res table{border-collapse:collapse;width:100%;font:14px "JetBrains Mono",monospace}
+.res th,.res td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.res th{position:sticky;top:0;background:var(--stone2);color:var(--ice);font-weight:600}
+.res td.n{text-align:right}
+.res .cap{padding:8px 10px;font:13px Inter;color:var(--mute)}
+.null{color:var(--mute);font-style:italic}
+.map{display:grid;gap:8px}
+.floor{display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px;align-items:center}
+.floor>span{font:500 12px "Pixelify Sans";color:var(--mute);line-height:1.2}
+.rooms{display:flex;gap:6px;flex-wrap:wrap}
+.rm{width:40px;height:40px;min-height:40px;padding:0;border-radius:4px;font:700 15px "Pixelify Sans";background:#0f0e12;color:var(--mute);position:relative}
+.rm.solved{background:#3a3115;color:var(--gold);border-color:#6b5a1f}
+.rm.cur{border:2px solid var(--torch);color:var(--torch);box-shadow:0 0 14px #ff9f1c88;animation:flick 2s infinite}
+.rm.locked{opacity:.4;cursor:not-allowed}
+@keyframes flick{50%{box-shadow:0 0 22px #ff9f1caa}}
+.schema h3{font:700 18px "Pixelify Sans";margin:0 0 8px}
+.tbl{margin:0 0 10px}
+.tbl b{font:600 14px "JetBrains Mono";color:var(--ice);cursor:pointer}
+.tbl .cols{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.tbl .cols button{min-height:30px;padding:0 8px;font:13px "JetBrains Mono";border-radius:4px}
+.tbl .cols button.pk{color:var(--gold)}
+#over{position:fixed;inset:0;background:#0b0a0dd8;backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.ov{background:var(--stone);border:1px solid var(--line);border-radius:12px;padding:26px;max-width:560px;box-shadow:0 20px 60px #000c}
+.ov h2{font:700 32px/1.1 "Pixelify Sans";margin:0 0 10px;color:var(--torch)}
+.ov p{margin:0 0 14px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+#pop{position:fixed;left:50%;top:18%;transform:translateX(-50%);font:700 28px "Pixelify Sans";color:var(--gold);pointer-events:none;opacity:0;z-index:11}
+#pop.go{animation:pop 1s}
+@keyframes pop{0%{opacity:0;translate:0 10px}20%{opacity:1}100%{opacity:0;translate:0 -30px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<a href="index.html" style="display:inline-block;margin:10px 0 0 max(4vw,14px);padding:6px 0;font:600 14px system-ui,sans-serif;color:inherit;opacity:.75">← Alle Spiele</a>
+<div class="wrap">
+<header>
+  <h1>SQL Dungeon</h1>
+  <div class="stats">
+    <div class="stat"><b id="vGold">0</b><small>Gold</small></div>
+    <div class="stat"><b id="vRooms">0 / 23</b><small>Räume</small></div>
+    <button id="bMenu">Menü</button>
+  </div>
+</header>
+<main>
+  <section id="taskBox">
+    <div class="card">
+      <p class="fl" id="rfloor">Etage 1</p>
+      <h2 id="rname">Die Eingangshalle</h2>
+      <p id="rflav"></p>
+      <p id="rtask">SQL-Engine wird geladen …</p>
+      <div class="hintbox" id="hint"></div>
+      <div class="ed">
+        <textarea id="sql" spellcheck="false" autocapitalize="off" aria-label="SQL-Abfrage" placeholder="SELECT ..."></textarea>
+        <div class="row"><button class="pri" id="bRun" disabled>Ausführen</button><span class="k">Strg + Enter</span><span class="sp"></span><button id="bHint">Hinweis (−20 Gold)</button><button id="bSol">Lösung zeigen</button></div>
+        <div id="msg"></div>
+        <div class="row" id="nextRow" style="display:none"><button class="pri" id="bNext">Weiter zum nächsten Raum</button></div>
+      </div>
+      <div class="res" id="res"><div class="cap">Hier erscheint das Ergebnis deiner Abfrage.</div></div>
+    </div>
+  </section>
+  <div class="card" id="mapBox"><div class="map" id="map"></div></div>
+  <div class="card schema" id="schemaBox"><h3>Datenbank</h3><p class="k" style="margin:0 0 8px">Tabellenname antippen: Inhalt ansehen. Spalte antippen: in die Abfrage einfügen. Gold = Primärschlüssel.</p><div id="schema"></div></div>
+</main>
+</div>
+<div id="over"><div class="ov" id="overIn"></div></div>
+<div id="pop"></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const INIT=`
+CREATE TABLE Mitarbeiter(MitarbeiterID INTEGER PRIMARY KEY,Vorname TEXT,Nachname TEXT,Abteilung TEXT,Standort TEXT,Eintritt TEXT);
+INSERT INTO Mitarbeiter VALUES(1,'Alex','Becker','IT','Hamburg','2023-08-01'),(2,'Jana','Krüger','IT','Hamburg','2019-04-01'),(3,'Tom','Brandt','Vertrieb','Bremen','2015-01-15'),(4,'Lea','Wolf','Support','Hamburg','2021-09-01'),(5,'Can','Yilmaz','Support','Bremen','2022-02-01'),(6,'Mia','Schulz','Buchhaltung','Hamburg','2018-07-01'),(7,'Ben','Wagner','Vertrieb','Kiel','2020-03-01'),(8,'Ida','Hoffmann','Support','Kiel','2024-01-15'),(9,'Paul','Richter','IT','Kiel','2017-10-01'),(10,'Emma','Koch','Geschäftsführung','Hamburg','2012-05-01');
+CREATE TABLE Kunde(KundeID INTEGER PRIMARY KEY,Firma TEXT,Ort TEXT,Branche TEXT);
+INSERT INTO Kunde VALUES(1,'Arztpraxis am Markt','Lübeck','Gesundheit'),(2,'Kanzlei Nord','Hamburg','Recht'),(3,'Bäckerei Lindner','Kiel','Handel'),(4,'Wellpappe Hansen KG','Bremen','Produktion'),(5,'Autohaus Petersen','Hamburg','Handel'),(6,'Steuerbüro Kamp','Lübeck','Finanzen'),(7,'Hotel Seeblick','Kiel','Tourismus'),(8,'Zahnarztpraxis Weiß','Bremen','Gesundheit');
+CREATE TABLE Ticket(TicketID INTEGER PRIMARY KEY,Titel TEXT,Prioritaet TEXT,Status TEXT,Erstellt TEXT,KundeID INTEGER REFERENCES Kunde(KundeID),MitarbeiterID INTEGER REFERENCES Mitarbeiter(MitarbeiterID));
+INSERT INTO Ticket VALUES(101,'Drucker druckt nicht','mittel','erledigt','2026-03-02',1,4),(102,'VPN-Verbindung bricht ab','hoch','offen','2026-03-03',2,2),(103,'Neues Notebook einrichten','niedrig','erledigt','2026-03-03',3,1),(104,'Server startet nicht','hoch','in Arbeit','2026-03-04',4,9),(105,'E-Mail-Postfach voll','niedrig','offen','2026-03-05',5,5),(106,'Backup fehlgeschlagen','hoch','erledigt','2026-03-05',6,2),(107,'WLAN langsam','mittel','offen','2026-03-06',7,8),(108,'Passwort vergessen','niedrig','erledigt','2026-03-06',1,4),(109,'Kassensystem offline','hoch','offen','2026-03-07',3,NULL),(110,'Monitor flackert','mittel','in Arbeit','2026-03-09',8,5),(111,'Phishing-Mail gemeldet','hoch','erledigt','2026-03-09',2,2),(112,'Lizenz abgelaufen','mittel','offen','2026-03-10',6,NULL),(113,'Switch defekt','hoch','in Arbeit','2026-03-10',4,9),(114,'Software-Update Praxis','niedrig','offen','2026-03-11',1,4);
+CREATE TABLE Geraet(GeraetID INTEGER PRIMARY KEY,Bezeichnung TEXT,Typ TEXT,Preis REAL,Kaufdatum TEXT,MitarbeiterID INTEGER REFERENCES Mitarbeiter(MitarbeiterID));
+INSERT INTO Geraet VALUES(1,'Notebook N14','Notebook',899.00,'2023-08-01',1),(2,'Notebook N16','Notebook',1249.00,'2022-01-10',2),(3,'Monitor 24 Zoll','Monitor',189.00,'2023-08-01',1),(4,'Monitor 27 Zoll','Monitor',329.00,'2021-05-20',2),(5,'Laserdrucker L2','Drucker',449.00,'2020-02-14',6),(6,'Notebook N14','Notebook',899.00,'2024-01-15',8),(7,'Switch 24 Port','Switch',2300.00,'2019-11-30',NULL),(8,'Monitor 24 Zoll','Monitor',189.00,'2022-02-01',5),(9,'Notebook N16','Notebook',1249.00,'2017-10-01',9),(10,'Dockingstation D1','Zubehör',199.00,'2023-08-01',1),(11,'Headset H3','Zubehör',59.00,'2021-09-01',4),(12,'Multifunktionsgerät MF5','Drucker',2844.00,'2025-03-01',NULL);
+CREATE TABLE Raum(RaumNr INTEGER PRIMARY KEY,Bezeichnung TEXT,Etage INTEGER);
+INSERT INTO Raum VALUES(101,'Serverraum',1),(110,'Lager',1),(201,'Büro IT',2),(236,'Besprechungsraum',2);
+CREATE TABLE Zugriff(MitarbeiterID INTEGER REFERENCES Mitarbeiter(MitarbeiterID),RaumNr INTEGER REFERENCES Raum(RaumNr),PRIMARY KEY(MitarbeiterID,RaumNr));
+INSERT INTO Zugriff VALUES(1,201),(2,101),(2,201),(9,101),(9,201),(10,101),(10,236),(3,236),(7,236),(4,110);`;
+const SCHEMA=[["Mitarbeiter",["MitarbeiterID","Vorname","Nachname","Abteilung","Standort","Eintritt"],1],["Kunde",["KundeID","Firma","Ort","Branche"],1],["Ticket",["TicketID","Titel","Prioritaet","Status","Erstellt","KundeID","MitarbeiterID"],1],["Geraet",["GeraetID","Bezeichnung","Typ","Preis","Kaufdatum","MitarbeiterID"],1],["Raum",["RaumNr","Bezeichnung","Etage"],1],["Zugriff",["MitarbeiterID","RaumNr"],2]];
+const FLOORS=["Verlies der Grundlagen","Gänge der Filter","Rechenhöhle","Verbundene Katakomben","Thronsaal"];
+// f=floor, n=name, fl=flavour, t=task, s=solution, o=order matters, c=state check query (DML rooms), h=[hint1,hint2]
+const R=[
+ {f:0,n:"Die Eingangshalle",fl:"Über dem Tor steht: Wer alles sehen will, braucht den Stern.",t:"Zeige <b>alle Spalten und Zeilen</b> der Tabelle <code>Kunde</code>.",s:"SELECT * FROM Kunde;",h:["<code>*</code> steht für alle Spalten.","<code>SELECT * FROM Kunde;</code> fast geschenkt."]},
+ {f:0,n:"Die Namensgruft",fl:"In Stein gemeißelte Namen, sonst nichts.",t:"Zeige <b>Vorname und Nachname</b> aller Mitarbeiter.",s:"SELECT Vorname, Nachname FROM Mitarbeiter;",h:["Spalten mit Komma trennen.","<code>SELECT Vorname, Nachname FROM ...</code>"]},
+ {f:0,n:"Kammer der Dringlichkeit",fl:"Alarmglocken läuten nur bei hoher Not.",t:"Zeige <b>TicketID und Titel</b> aller Tickets mit der Priorität <code>'hoch'</code>.",s:"SELECT TicketID, Titel FROM Ticket WHERE Prioritaet = 'hoch';",h:["Filtern geht mit <code>WHERE</code>. Texte stehen in einfachen Anführungszeichen.","<code>... FROM Ticket WHERE Prioritaet = 'hoch';</code>"]},
+ {f:0,n:"Die Schatzkammer",fl:"Nur was glänzt, darf hinaus, das Teuerste zuerst.",t:"Zeige <b>Bezeichnung und Preis</b> aller Geräte, die <b>mehr als 500 EUR</b> kosten, <b>absteigend nach Preis</b> sortiert.",s:"SELECT Bezeichnung, Preis FROM Geraet WHERE Preis > 500 ORDER BY Preis DESC;",o:1,h:["Sortieren mit <code>ORDER BY</code>, absteigend mit <code>DESC</code>.","<code>... WHERE Preis &gt; 500 ORDER BY Preis DESC;</code>"]},
+ {f:1,n:"Der Doppelriegel",fl:"Zwei Riegel, beide müssen aufgehen.",t:"Zeige <b>TicketID und Titel</b> aller Tickets, die die Priorität <code>'hoch'</code> haben <b>und</b> noch den Status <code>'offen'</code>.",s:"SELECT TicketID, Titel FROM Ticket WHERE Prioritaet = 'hoch' AND Status = 'offen';",h:["Bedingungen verknüpft man mit <code>AND</code>.","<code>WHERE Prioritaet = 'hoch' AND Status = 'offen'</code>"]},
+ {f:1,n:"Das Hafentor",fl:"Es öffnet sich für Leute aus zwei Hafenstädten.",t:"Zeige <b>Vorname und Nachname</b> aller Mitarbeiter, deren Standort <b>Hamburg oder Kiel</b> ist.",s:"SELECT Vorname, Nachname FROM Mitarbeiter WHERE Standort IN ('Hamburg','Kiel');",h:["Mit <code>OR</code> oder kürzer mit <code>IN (...)</code>.","<code>WHERE Standort IN ('Hamburg', 'Kiel')</code>"]},
+ {f:1,n:"Die Flüsterwand",fl:"Die Wand flüstert nur ein Wortfragment: praxis.",t:"Zeige <b>Firma und Ort</b> aller Kunden, in deren Firmennamen das Wort <code>praxis</code> vorkommt.",s:"SELECT Firma, Ort FROM Kunde WHERE Firma LIKE '%praxis%';",h:["Mustersuche mit <code>LIKE</code>. <code>%</code> steht für beliebig viele Zeichen.","<code>WHERE Firma LIKE '%praxis%'</code>"]},
+ {f:1,n:"Die Zeitschleuse",fl:"Nur wer zwischen den Tagen wandert, kommt durch.",t:"Zeige <b>TicketID und Erstellt</b> aller Tickets, die vom <code>2026-03-05</code> bis einschließlich <code>2026-03-07</code> erstellt wurden.",s:"SELECT TicketID, Erstellt FROM Ticket WHERE Erstellt BETWEEN '2026-03-05' AND '2026-03-07';",h:["<code>BETWEEN a AND b</code> schließt beide Grenzen ein.","<code>WHERE Erstellt BETWEEN '2026-03-05' AND '2026-03-07'</code>"]},
+ {f:1,n:"Die verlassene Zelle",fl:"Hier sitzt niemand. Genau das ist der Hinweis.",t:"Zeige <b>TicketID und Titel</b> aller Tickets, denen <b>kein Mitarbeiter</b> zugewiesen ist.",s:"SELECT TicketID, Titel FROM Ticket WHERE MitarbeiterID IS NULL;",h:["Leere Felder sind <code>NULL</code>. Mit <code>= NULL</code> klappt es nicht.","<code>WHERE MitarbeiterID IS NULL</code>"]},
+ {f:1,n:"Der Spiegelsaal",fl:"Jedes Spiegelbild zählt nur einmal.",t:"Welche <b>Abteilungen</b> gibt es? Jede Abteilung soll <b>nur einmal</b> erscheinen.",s:"SELECT DISTINCT Abteilung FROM Mitarbeiter;",h:["Doppelte Zeilen entfernt <code>DISTINCT</code>.","<code>SELECT DISTINCT Abteilung FROM Mitarbeiter;</code>"]},
+ {f:2,n:"Der Zählstein",fl:"Der Stein will eine einzige Zahl hören.",t:"Wie viele Tickets haben den Status <code>'offen'</code>? Gib <b>nur die Anzahl</b> aus.",s:"SELECT COUNT(*) FROM Ticket WHERE Status = 'offen';",h:["Zeilen zählen mit <code>COUNT(*)</code>.","<code>SELECT COUNT(*) FROM Ticket WHERE ...</code>"]},
+ {f:2,n:"Die Goldwaage",fl:"Lege alle Notebooks auf die Waage.",t:"Wie hoch ist die <b>Summe der Preise</b> aller Geräte vom Typ <code>'Notebook'</code>?",s:"SELECT SUM(Preis) FROM Geraet WHERE Typ = 'Notebook';",h:["Summen bildet <code>SUM(Spalte)</code>.","<code>SELECT SUM(Preis) FROM Geraet WHERE Typ = 'Notebook';</code>"]},
+ {f:2,n:"Der Orakelbrunnen",fl:"Das Orakel zählt die Tickets, Stapel für Stapel. (Wie in Herbst 2023.)",t:"Gib für jede <b>Priorität</b> die <b>Anzahl der Tickets</b> aus (zwei Spalten: Prioritaet, Anzahl).",s:"SELECT Prioritaet, COUNT(TicketID) FROM Ticket GROUP BY Prioritaet;",h:["Gruppen bildet <code>GROUP BY</code>, gezählt wird pro Gruppe.","<code>SELECT Prioritaet, COUNT(*) FROM Ticket GROUP BY Prioritaet;</code>"]},
+ {f:2,n:"Die Waage der Typen",fl:"Jeder Gerätetyp hat sein eigenes Gewicht.",t:"Gib für jeden <b>Gerätetyp</b> den <b>Durchschnittspreis</b> aus (Typ, Durchschnitt).",s:"SELECT Typ, AVG(Preis) FROM Geraet GROUP BY Typ;",h:["Durchschnitt mit <code>AVG(Spalte)</code>, dazu <code>GROUP BY</code>.","<code>SELECT Typ, AVG(Preis) FROM Geraet GROUP BY Typ;</code>"]},
+ {f:2,n:"Die Halle der Vielen",fl:"Nur große Gruppen dürfen die Halle betreten.",t:"Gib die <b>Standorte mit mehr als 2 Mitarbeitern</b> aus, jeweils mit der <b>Anzahl</b> (Standort, Anzahl).",s:"SELECT Standort, COUNT(*) FROM Mitarbeiter GROUP BY Standort HAVING COUNT(*) > 2;",h:["Bedingungen auf Gruppen stehen in <code>HAVING</code>, nicht in <code>WHERE</code>.","<code>... GROUP BY Standort HAVING COUNT(*) &gt; 2;</code>"]},
+ {f:3,n:"Die Brücke",fl:"Eine Brücke verbindet Tickets mit ihren Kunden.",t:"Gib zu <b>jedem Ticket</b> die <b>TicketID</b> und die <b>Firma</b> des Kunden aus.",s:"SELECT t.TicketID, k.Firma FROM Ticket t JOIN Kunde k ON t.KundeID = k.KundeID;",h:["Tabellen verbindet <code>JOIN ... ON</code> über Primär- und Fremdschlüssel.","<code>FROM Ticket JOIN Kunde ON Ticket.KundeID = Kunde.KundeID</code>"]},
+ {f:3,n:"Der Wächter von Kiel",fl:"Der Wächter lässt nur Anliegen aus Kiel passieren.",t:"Gib die <b>Titel</b> aller Tickets von Kunden aus <code>'Kiel'</code> aus.",s:"SELECT t.Titel FROM Ticket t JOIN Kunde k ON t.KundeID = k.KundeID WHERE k.Ort = 'Kiel';",h:["Erst verbinden, dann mit <code>WHERE</code> auf die Spalte der zweiten Tabelle filtern.","<code>... JOIN Kunde ON ... WHERE Kunde.Ort = 'Kiel'</code>"]},
+ {f:3,n:"Die Ahnengalerie",fl:"Jedes Porträt zeigt, wie viele Fälle jemand trägt.",t:"Gib für jeden Mitarbeiter mit Tickets den <b>Nachnamen</b> und die <b>Anzahl seiner Tickets</b> aus (Nachname, Anzahl).",s:"SELECT m.Nachname, COUNT(*) FROM Ticket t JOIN Mitarbeiter m ON t.MitarbeiterID = m.MitarbeiterID GROUP BY m.MitarbeiterID, m.Nachname;",h:["<code>JOIN</code> und <code>GROUP BY</code> lassen sich kombinieren.","<code>... JOIN Mitarbeiter m ON ... GROUP BY m.Nachname</code>"]},
+ {f:3,n:"Das Tor des Serverraums",fl:"Wer darf in den Serverraum? (Wie in Herbst 2024.)",t:"Gib <b>Vorname und Nachname</b> aller Mitarbeiter aus, die Zugriff auf den Raum mit der Bezeichnung <code>'Serverraum'</code> haben.",s:"SELECT m.Vorname, m.Nachname FROM Mitarbeiter m JOIN Zugriff z ON m.MitarbeiterID = z.MitarbeiterID JOIN Raum r ON z.RaumNr = r.RaumNr WHERE r.Bezeichnung = 'Serverraum';",h:["Die Tabelle <code>Zugriff</code> verbindet Mitarbeiter und Räume (m:n). Du brauchst zwei Joins.","<code>FROM Mitarbeiter m JOIN Zugriff z ON ... JOIN Raum r ON ... WHERE r.Bezeichnung = 'Serverraum'</code>"]},
+ {f:4,n:"Die Schmiede",fl:"Hier wird Neues geschmiedet.",t:"Füge einen neuen Kunden ein: KundeID <code>9</code>, Firma <code>'Fahrradladen Berg'</code>, Ort <code>'Lübeck'</code>, Branche <code>'Handel'</code>.",s:"INSERT INTO Kunde (KundeID, Firma, Ort, Branche) VALUES (9, 'Fahrradladen Berg', 'Lübeck', 'Handel');",c:"SELECT * FROM Kunde ORDER BY KundeID",h:["Neue Zeilen mit <code>INSERT INTO Tabelle (Spalten) VALUES (...)</code>.","<code>INSERT INTO Kunde (KundeID, Firma, Ort, Branche) VALUES (9, ...);</code>"]},
+ {f:4,n:"Der Heiltrank",fl:"Ein Schluck, und das VPN-Problem ist geheilt.",t:"Setze den <b>Status</b> von Ticket <code>102</code> auf <code>'erledigt'</code>. Kein anderes Ticket darf sich ändern.",s:"UPDATE Ticket SET Status = 'erledigt' WHERE TicketID = 102;",c:"SELECT * FROM Ticket ORDER BY TicketID",h:["Ändern mit <code>UPDATE ... SET ... WHERE ...</code>. Ohne WHERE trifft es alle Zeilen!","<code>UPDATE Ticket SET Status = 'erledigt' WHERE TicketID = 102;</code>"]},
+ {f:4,n:"Die Falltür",fl:"Unwichtiges, Erledigtes fällt in die Tiefe.",t:"Lösche alle Tickets, die die Priorität <code>'niedrig'</code> <b>und</b> den Status <code>'erledigt'</code> haben.",s:"DELETE FROM Ticket WHERE Prioritaet = 'niedrig' AND Status = 'erledigt';",c:"SELECT * FROM Ticket ORDER BY TicketID",h:["Löschen mit <code>DELETE FROM ... WHERE ...</code>.","<code>DELETE FROM Ticket WHERE Prioritaet = 'niedrig' AND Status = 'erledigt';</code>"]},
+ {f:4,n:"Der Drache",fl:"Der Drache hortet Geräte. Zeig ihm, welche Abteilung den größten Schatz hat.",t:"Gib für jede <b>Abteilung</b> den <b>Gesamtwert</b> (Summe der Preise) der Geräte aus, die Mitarbeitern dieser Abteilung zugeordnet sind, <b>absteigend nach Gesamtwert</b> (Abteilung, Gesamtwert).",s:"SELECT m.Abteilung, SUM(g.Preis) AS Gesamtwert FROM Geraet g JOIN Mitarbeiter m ON g.MitarbeiterID = m.MitarbeiterID GROUP BY m.Abteilung ORDER BY Gesamtwert DESC;",o:1,h:["Geräte mit Mitarbeitern verbinden, nach Abteilung gruppieren, Summe bilden, sortieren.","<code>... JOIN Mitarbeiter m ON ... GROUP BY m.Abteilung ORDER BY SUM(g.Preis) DESC;</code>"]}
+];
+
+let SQL=null,cur=0,S={solved:[],gold:0},tries=0,hints=0,shown=false;
+try{const j=JSON.parse(localStorage.getItem("sqld-save")||"null");if(j&&Array.isArray(j.solved))S=j}catch(e){}
+const save=()=>{try{localStorage.setItem("sqld-save",JSON.stringify(S))}catch(e){}};
+const unlocked=i=>i===0||S.solved.includes(i)||S.solved.includes(i-1);
+
+function fresh(){const db=new SQL.Database();db.exec(INIT);return db}
+function lastSet(res){for(let i=res.length-1;i>=0;i--)if(res[i].columns)return res[i];return null}
+function runAll(db,sql){let last=null;for(const st of db.iterateStatements(sql)){const cols=st.getColumnNames(),vals=[];while(st.step())vals.push(st.get());if(cols.length)last={columns:cols,values:vals}}return last}
+const norm=v=>v===null?"NULL":typeof v=="number"?(Math.round(v*100)/100).toString():String(v).trim();
+const key=r=>JSON.stringify(r.map(norm));
+function compare(got,exp,ordered){
+  if(!got)return "Deine Abfrage liefert keine Ergebnistabelle.";
+  const gc=got.columns.length,ec=exp.columns.length;
+  if(gc!==ec)return `Deine Ergebnistabelle hat ${gc} Spalte${gc==1?"":"n"}, gesucht sind ${ec}.`;
+  if(got.values.length!==exp.values.length)return `Deine Abfrage liefert ${got.values.length} Zeile${got.values.length==1?"":"n"}, gesucht sind ${exp.values.length}.`;
+  const g=got.values.map(key),e=exp.values.map(key);
+  const gs=[...g].sort(),es=[...e].sort();
+  if(gs.join("|")!==es.join("|"))return "Die Anzahl stimmt, aber die Inhalte nicht. Prüfe Bedingungen und Spaltenreihenfolge.";
+  if(ordered&&g.join("|")!==e.join("|"))return "Die richtigen Zeilen, aber in der falschen Reihenfolge. Fehlt ein ORDER BY?";
+  return null}
+
+function run(){const sql=$("sql").value.trim();if(!sql||!SQL)return;const r=R[cur];let db;
+  try{db=fresh();let got=runAll(db,sql);
+    if(r.c){const after=db.exec(r.c)[0];show(after,"Tabelle nach deiner Anweisung");const ref=fresh();runAll(ref,r.s);const exp=ref.exec(r.c)[0];ref.close();judge(compare(after,exp,true))}
+    else{show(got);const ref=fresh();const exp=runAll(ref,r.s);ref.close();judge(compare(got,exp,r.o))}
+  }catch(e){$("msg").innerHTML=`<span class="no">SQL-Fehler:</span> ${esc(e.message)}`;tries++}
+  finally{db&&db.close()}}
+function judge(err){
+  if(err){tries++;$("msg").innerHTML=`<span class="no">Die Tür bleibt zu.</span> ${err}`;return}
+  if(S.solved.includes(cur)){$("msg").innerHTML=`<span class="ok">Richtig!</span> Diesen Raum hattest du schon geöffnet.`;$("nextRow").style.display=cur<R.length-1?"flex":"none";return}
+  const base=R[cur].f==4?150:100,bonus=tries==0&&!hints?50:0,gain=shown?0:Math.max(10,base+bonus-hints*20-(hints>1?20:0));
+  S.gold+=gain;S.solved.push(cur);save();pop(gain?`+${gain} Gold`:"Tür offen");
+  $("msg").innerHTML=`<span class="ok">Die Tür öffnet sich!</span> ${gain?`+${gain} Gold${bonus?" (inkl. 50 für den ersten Versuch)":""}.`:"Ohne Gold, weil die Lösung gezeigt wurde."}`;
+  hud();map();if(S.solved.length===R.length)setTimeout(win,900);else $("nextRow").style.display="flex"}
+function show(set,cap){const el=$("res");if(!set){el.innerHTML=`<div class="cap">Ausgeführt. Keine Ergebnistabelle.</div>`;return}
+  el.innerHTML=(cap?`<div class="cap">${cap}</div>`:"")+`<table><thead><tr>${set.columns.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${set.values.map(r=>`<tr>${r.map(v=>v===null?`<td class="null">NULL</td>`:`<td class="${typeof v=="number"?"n":""}">${esc(typeof v=="number"?(Math.round(v*100)/100).toLocaleString("de-DE"):v)}</td>`).join("")}</tr>`).join("")}</tbody></table><div class="cap">${set.values.length} Zeile${set.values.length==1?"":"n"}</div>`}
+
+function load(i){cur=i;tries=0;hints=0;shown=false;const r=R[i];
+  $("rfloor").textContent=`Etage ${r.f+1} · ${FLOORS[r.f]} · Raum ${i+1}`;$("rname").textContent=r.n;$("rflav").textContent=r.fl;$("rtask").innerHTML=r.t;
+  $("hint").style.display="none";$("hint").innerHTML="";$("msg").innerHTML="";$("nextRow").style.display="none";
+  $("res").innerHTML=`<div class="cap">Hier erscheint das Ergebnis deiner Abfrage.</div>`;
+  $("sql").value="";$("bHint").textContent="Hinweis (−20 Gold)";$("bHint").disabled=false;map();$("sql").focus({preventScroll:true})}
+function map(){$("map").innerHTML=FLOORS.map((fn,f)=>`<div class="floor"><span>${f+1}. ${fn}</span><div class="rooms">${R.map((r,i)=>[r,i]).filter(([r])=>r.f===f).map(([r,i])=>`<button class="rm ${S.solved.includes(i)?"solved":""} ${i===cur?"cur":""} ${unlocked(i)?"":"locked"}" data-i="${i}" title="${esc(r.n)}" aria-label="Raum ${i+1}: ${esc(r.n)}${S.solved.includes(i)?", geöffnet":unlocked(i)?"":", verschlossen"}">${i+1}</button>`).join("")}</div></div>`).join("");
+  $("map").querySelectorAll(".rm").forEach(b=>b.addEventListener("click",()=>{const i=+b.dataset.i;if(unlocked(i))load(i);else pop("Noch verschlossen")}))}
+function hud(){$("vGold").textContent=S.gold;$("vRooms").textContent=`${S.solved.length} / ${R.length}`}
+function pop(t){const p=$("pop");p.textContent=t;p.classList.remove("go");void p.offsetWidth;p.classList.add("go")}
+function schema(){$("schema").innerHTML=SCHEMA.map(([t,cols,pk])=>`<div class="tbl"><b data-t="${t}" tabindex="0" role="button">${t}</b><div class="cols">${cols.map((c,i)=>`<button class="${i<pk?"pk":""}" data-c="${c}">${c}</button>`).join("")}</div></div>`).join("");
+  $("schema").querySelectorAll("[data-t]").forEach(b=>{const f=()=>{if(!SQL)return;const db=fresh();show(db.exec(`SELECT * FROM ${b.dataset.t}`)[0],`Vorschau: ${b.dataset.t} (wird nicht gewertet)`);db.close()};b.addEventListener("click",f);b.addEventListener("keydown",e=>{if(e.key=="Enter")f()})});
+  $("schema").querySelectorAll("[data-c]").forEach(b=>b.addEventListener("click",()=>{const ta=$("sql"),s=ta.selectionStart,e=ta.selectionEnd,v=ta.value,ins=b.dataset.c;ta.value=v.slice(0,s)+ins+v.slice(e);ta.focus();ta.selectionStart=ta.selectionEnd=s+ins.length}))}
+function win(){showOver(`<h2>Der Drache ist besiegt!</h2><p>Alle ${R.length} Räume sind offen. Dein Schatz: <b style="color:var(--gold)">${S.gold} Gold</b>.</p><p>Du beherrschst jetzt SELECT, WHERE, LIKE, BETWEEN, IS NULL, DISTINCT, Aggregatfunktionen, GROUP BY, HAVING, JOINs und INSERT, UPDATE, DELETE.</p><div class="btns"><button class="pri" id="oClose">Weiter üben</button><button id="oReset">Neues Spiel</button></div>`)}
+function menu(){showOver(`<h2>Ins Dungeon</h2><p>23 Räume auf 5 Etagen. Jede Tür öffnet sich nur mit der richtigen SQL-Abfrage auf eine echte Datenbank (Mitarbeiter, Kunden, Tickets, Geräte, Räume). Probieren kostet nichts, Hinweise kosten Gold, die gezeigte Lösung bringt kein Gold.</p>
+  <p>Spaltennamen in der Ausgabe sind egal, Inhalt, Spaltenanzahl und (wenn verlangt) Reihenfolge zählen. Dein Fortschritt wird in diesem Browser gespeichert.</p>
+  <div class="btns"><button class="pri" id="oClose">${S.solved.length?"Weiterspielen":"Losgehen"}</button>${S.solved.length?`<button id="oReset">Von vorn beginnen</button>`:""}</div>`)}
+function showOver(h){$("overIn").innerHTML=h;$("over").style.display="flex";
+  $("oClose")?.addEventListener("click",()=>{$("over").style.display="none";$("sql").focus()});
+  $("oReset")?.addEventListener("click",()=>{S={solved:[],gold:0};save();hud();$("over").style.display="none";load(0)});$("overIn").querySelector("button")?.focus()}
+
+$("bRun").addEventListener("click",run);
+$("sql").addEventListener("keydown",e=>{if(e.key=="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();run()}});
+$("bHint").addEventListener("click",()=>{const r=R[cur];if(hints>=2)return;hints++;const h=$("hint");h.style.display="block";h.innerHTML=r.h.slice(0,hints).map(x=>`<p style="margin:2px 0">${x}</p>`).join("");
+  if(!S.solved.includes(cur)&&!shown)pop(hints==1?"−20 Gold":"−40 Gold");$("bHint").textContent=hints<2?"Zweiter Hinweis (−40 Gold)":"Keine Hinweise mehr";$("bHint").disabled=hints>=2});
+$("bSol").addEventListener("click",()=>{shown=true;$("sql").value=R[cur].s;$("msg").innerHTML="Lösung eingesetzt. Führe sie aus, um die Tür (ohne Gold) zu öffnen.";$("sql").focus()});
+$("bNext").addEventListener("click",()=>{const n=R.findIndex((r,i)=>i>cur&&!S.solved.includes(i));load(n>=0?n:Math.min(cur+1,R.length-1))});
+$("bMenu").addEventListener("click",menu);
+window.__sqld={R,INIT,get SQL(){return SQL},compare,runAll,fresh};
+hud();schema();const first=R.findIndex((r,i)=>!S.solved.includes(i));load(first<0?0:first);menu();
+window.__boot=()=>{if(typeof initSqlJs!="function"){$("rtask").innerHTML='<span style="color:var(--red)">Die SQL-Engine konnte nicht geladen werden. Prüfe die Internetverbindung und lade die Seite neu.</span>';return}
+  initSqlJs().then(s=>{SQL=s;$("bRun").disabled=false;load(cur)}).catch(e=>{$("rtask").textContent="SQL-Engine-Fehler: "+e.message})};
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.16.0/sql-asm.js" onload="__boot()" onerror="__boot()"></script>
+</body>
+</html>

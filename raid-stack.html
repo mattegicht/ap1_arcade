@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAID Stack</title>
+<meta name="claude:search" content="Ein Lernspiel zu RAID-Leveln für die IT-Abschlussprüfung Teil 1. Ein Servereinschub mit den Festplatten eines Kunden sinkt in einen Rack-Schacht, und bevor er landet, wählt man passend zum Kundenauftrag RAID 0, 1, 5, 6, 10 oder JBOD, berechnet die Nutzkapazität und beantwortet einen Plattenausfall-Test. Dunkles Rechenzentrum mit bernsteinfarbenen LEDs, mit Rush- und Trainingsmodus.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tense but readable arcade drill in a server room
+   IDEA: a 19-inch rack in a dark datacenter; customer orders arrive as drive trays sinking into the rack
+   PICTURE: the rack shaft itself, falling tray with drive bays, stacked units with LEDs
+   COLOUR and TYPE: graphite night palette in both themes, steel units, amber LEDs, signal red failures; Chakra Petch + Inter
+   LAYOUT: stats bar, order panel with three steps left, rack shaft right; stacks shaft-first on phones */
+:root{color-scheme:dark;--bg:#101216;--panel:#191c22;--steel:#262b33;--steel2:#323843;--ink:#e9edf2;--mute:#9aa3b0;--amber:#f5a524;--red:#ff5149;--line:#2e333c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#1d2230,transparent),var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,30px) max(4vw,14px)}
+header{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:end;justify-content:space-between}
+h1{font:700 clamp(32px,5vw,48px)/1.05 "Chakra Petch",sans-serif;margin:0;letter-spacing:.01em}
+h1 span{color:var(--amber)}
+.stats{display:flex;gap:22px;flex-wrap:wrap;align-items:end}
+.stat b{display:block;font:700 26px/1 "Chakra Petch",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat small{font-size:13px;color:var(--mute)}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--steel2);background:var(--steel);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--amber)}
+button.pri{background:var(--amber);color:#1a1205;border-color:var(--amber)}
+button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+button:disabled{cursor:default;opacity:.55}
+button.ok{background:var(--amber);color:#1a1205;opacity:1;border-color:var(--amber)}
+button.no{background:var(--red);color:#fff;opacity:1;border-color:var(--red);animation:shake .3s}
+@keyframes shake{25%{translate:-4px 0}75%{translate:4px 0}}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;margin-top:20px;align-items:start}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}#shaft{order:-1;height:340px!important}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+#who{font:600 13px Inter;color:var(--amber);margin:0}
+#title{font:700 clamp(22px,3vw,30px)/1.1 "Chakra Petch",sans-serif;margin:4px 0 10px}
+#reqs{margin:0 0 12px;padding-left:20px}
+#reqs li{margin:2px 0}
+#disks{display:flex;gap:6px;flex-wrap:wrap;align-items:center;color:var(--mute);font-size:15px}
+.dk{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:46px;height:58px;border-radius:5px;background:linear-gradient(#3a414d,#2a2f38);border:1px solid #4a5260;color:var(--ink);font:600 13px "Chakra Petch"}
+.dk::before{content:"";width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#5b6473 0 3px,#3a414d 4px,#59626f 11px);margin-bottom:3px}
+.step{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.step h3{font:600 15px Inter;margin:0 0 8px;color:var(--mute)}
+.step.on h3{color:var(--ink)}
+.step.off{display:none}
+.opts{display:flex;gap:8px;flex-wrap:wrap}
+#fb{margin-top:16px;min-height:48px;color:var(--mute)}
+#fb b{color:var(--ink)}
+#fb .bad{color:var(--red);font-weight:600}
+#fb .good{color:var(--amber);font-weight:600}
+#next{display:none;margin-top:10px}
+#shaft{position:relative;height:620px;border-radius:10px;background:repeating-linear-gradient(0deg,#15181d 0 25px,#171a20 25px 50px);border:10px solid #2b3039;border-top-width:16px;box-shadow:inset 0 0 40px #000a;overflow:hidden}
+#shaft::before,#shaft::after{content:"";position:absolute;top:0;bottom:0;width:8px;background:repeating-linear-gradient(0deg,transparent 0 10px,#0006 10px 14px);z-index:0}
+#shaft::before{left:2px}#shaft::after{right:2px}
+.unit,.tray{position:absolute;left:14px;right:14px;height:46px;border-radius:4px;background:linear-gradient(var(--steel2),var(--steel));border:1px solid #4a5260;display:flex;align-items:center;gap:8px;padding:0 8px;z-index:1}
+.tray{top:0;box-shadow:0 10px 24px #000a;border-color:var(--amber)}
+.bays{display:flex;gap:3px;flex:1;height:32px}
+.bays i{flex:1;background:#171a20;border:1px solid #3d4450;border-radius:2px;font:600 10px "Chakra Petch";font-style:normal;color:var(--mute);display:flex;align-items:end;justify-content:center;padding-bottom:1px;position:relative}
+.bays i::after{content:"";position:absolute;top:3px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--amber);box-shadow:0 0 6px var(--amber)}
+.bays i.fail{border-color:var(--red)}
+.bays i.fail::after{background:var(--red);box-shadow:0 0 8px var(--red);animation:blink .5s infinite}
+@keyframes blink{50%{opacity:.2}}
+.unit span{font:600 12px "Chakra Petch";white-space:nowrap;color:var(--ink);min-width:74px;text-align:right}
+.unit.bad{border-color:var(--red);background:linear-gradient(#3b2326,#2a1a1c)}
+.unit.bad span{color:var(--red)}
+.unit.land{animation:land .25s}
+@keyframes land{0%{translate:0 -6px}60%{translate:0 2px}}
+#dz{position:absolute;left:14px;right:14px;height:2px;background:repeating-linear-gradient(90deg,var(--red) 0 8px,transparent 8px 14px);opacity:.6;z-index:0}
+#over{position:fixed;inset:0;background:#0b0d10d0;backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.card{background:var(--panel);border:1px solid var(--steel2);border-radius:12px;padding:26px;max-width:560px;box-shadow:0 20px 60px #000c}
+.card h2{font:700 30px/1.1 "Chakra Petch",sans-serif;margin:0 0 10px}
+.card p{margin:0 0 14px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.big{font:700 46px/1 "Chakra Petch";color:var(--amber)}
+table{border-collapse:collapse;font-size:14px;width:100%;margin:6px 0 14px}
+td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mute);font-weight:500}
+#pop{position:fixed;left:50%;top:20%;transform:translateX(-50%);font:700 24px "Chakra Petch";color:var(--amber);pointer-events:none;opacity:0;z-index:11}
+#pop.go{animation:pop .9s}
+@keyframes pop{0%{opacity:0;translate:0 10px}20%{opacity:1}100%{opacity:0;translate:0 -30px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<a href="index.html" style="display:inline-block;margin:10px 0 0 max(4vw,14px);padding:6px 0;font:600 14px system-ui,sans-serif;color:inherit;opacity:.75">← Alle Spiele</a>
+<div class="wrap">
+<header>
+  <h1>RAID <span>Stack</span></h1>
+  <div class="stats">
+    <div class="stat"><b id="vLives">♥♥♥</b><small>Leben</small></div>
+    <div class="stat"><b id="vScore">0</b><small>Punkte</small></div>
+    <div class="stat"><b id="vCombo">×1</b><small>Combo</small></div>
+    <div class="stat"><b id="vLevel">1</b><small>Level</small></div>
+    <button id="bMenu">Menü</button>
+  </div>
+</header>
+<main>
+  <section class="panel" aria-live="polite">
+    <p id="who">Kundenauftrag</p>
+    <h2 id="title">Wähle einen Modus</h2>
+    <ul id="reqs"></ul>
+    <div id="disks"></div>
+    <div class="step" id="s1"><h3>1. Welches RAID-Level passt?</h3><div class="opts" id="o1"></div></div>
+    <div class="step" id="s2"><h3>2. Wie groß ist die Nutzkapazität?</h3><div class="opts" id="o2"></div></div>
+    <div class="step" id="s3"><h3 id="q3">3. Ausfalltest</h3><div class="opts" id="o3"></div></div>
+    <div id="fb"></div>
+    <button class="pri" id="next">Nächster Auftrag</button>
+  </section>
+  <div id="shaft" aria-label="Rack"><div id="dz"></div></div>
+</main>
+</div>
+<div id="over"><div class="card" id="overIn"></div></div>
+<div id="pop"></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const UNIT=50,MAXU=6;
+const INFO={"RAID 0":["Striping ohne Redundanz","n × kleinste Platte","0 Platten"],
+"RAID 1":["Spiegelung","1 × kleinste Platte","alle bis auf eine"],
+"RAID 5":["Striping mit verteilter Parität","(n − 1) × kleinste Platte","1 Platte"],
+"RAID 6":["Striping mit doppelter Parität","(n − 2) × kleinste Platte","2 Platten"],
+"RAID 10":["Gespiegelte Paare, darüber Striping","n / 2 × kleinste Platte","1 je Spiegelpaar"],
+"JBOD":["Platten aneinandergehängt","Summe aller Platten","0 Platten"]};
+const LEVELS=l=>l<=1?["RAID 0","RAID 1","RAID 5"]:l==2?["RAID 0","RAID 1","RAID 5","JBOD"]:["RAID 0","RAID 1","RAID 5","RAID 6","RAID 10","JBOD"];
+const eq=(n,s)=>Array(n).fill(s);
+const SC=[
+ {l:1,a:"RAID 0",g:()=>({who:pick(["Videoschnitt-Arbeitsplatz","Render-Workstation","Messdaten-Rechner im Labor"]),title:"Tempo vor allem",reqs:["Maximale Lese- und Schreibgeschwindigkeit","Alle Daten liegen zusätzlich im täglichen Backup","Ausfallsicherheit ist nicht nötig"],d:eq(rnd(2,4),pick([1,2,4]))})},
+ {l:1,a:"RAID 1",g:()=>({who:pick(["Empfangs-PC der Arztpraxis","Kassensystem im Laden","Kleiner Fileserver"]),title:"Nur zwei Schächte",reqs:["Das Gehäuse hat nur zwei Plattenschächte","Fällt eine Platte aus, dürfen keine Daten verloren gehen"],d:eq(2,pick([1,2,4,8]))})},
+ {l:1,a:"RAID 5",g:()=>({who:pick(["Fileserver der Arztpraxis","NAS der Steuerkanzlei","Dokumentenserver im Büro"]),title:"Sicher und sparsam",reqs:["Der Ausfall einer Platte muss verkraftet werden","Möglichst viel Nutzkapazität","Keine zusätzlichen Platten im Budget"],d:eq(rnd(3,6),pick([2,4,6,8]))})},
+ {l:2,a:"JBOD",g:()=>({who:pick(["Archiv-PC","Test-NAS in der Ausbildungswerkstatt","Medienserver im Pausenraum"]),title:"Resteverwertung",reqs:["Unterschiedlich große Altplatten","Alles soll als ein großes Laufwerk erscheinen","Jedes Gigabyte nutzen, Ausfallsicherheit egal"],d:shuf([1,2,3,4,6]).slice(0,rnd(3,4))})},
+ {l:3,a:"RAID 10",g:()=>({who:pick(["Datenbankserver","Virtualisierungshost","Buchungssystem"]),title:"Schnell und gespiegelt",reqs:["Sehr hohe Schreibleistung","Der Ausfall einer Platte muss verkraftet werden","Keine Paritätsberechnung, Kapazität ist zweitrangig"],d:eq(pick([4,6,8]),pick([1,2,4]))})},
+ {l:3,a:"RAID 6",g:()=>({who:pick(["Backup-NAS","Langzeitarchiv","Videoüberwachungs-Speicher"]),title:"Doppelt abgesichert",reqs:["Zwei Platten dürfen gleichzeitig ausfallen","Trotzdem möglichst viel Nutzkapazität"],d:eq(rnd(4,8),pick([4,6,8]))})}
+];
+function cap(lv,d){const n=d.length,s=Math.min(...d);return{"RAID 0":n*s,"RAID 1":s,"RAID 5":(n-1)*s,"RAID 6":(n-2)*s,"RAID 10":n/2*s,"JBOD":d.reduce((a,b)=>a+b,0)}[lv]}
+function survives(lv,n,k,same){return lv=="RAID 1"?k<n:lv=="RAID 5"?k<=1:lv=="RAID 6"?k<=2:lv=="RAID 10"?(k==1||(k==2&&!same)):false}
+const diskTxt=d=>d.every(x=>x==d[0])?`${d.length} × ${d[0]} TB`:d.map(x=>x+" TB").join(" + ");
+
+let G={mode:"idle",lives:3,score:0,streak:0,level:1,units:[],R:null,step:0,y:0,busy:true,last:0,done:0};
+let best=0;try{best=+localStorage.getItem("rs-best")||0}catch(e){}
+
+function newRound(){
+  const lv=G.mode=="train"?G.tl:G.level,sc=pick(SC.filter(s=>s.l<=lv)),o=sc.g();
+  const d=o.d,n=d.length,k=sc.a=="RAID 1"?rnd(1,2):sc.a=="RAID 6"?rnd(1,3):rnd(1,2),same=sc.a=="RAID 10"&&k==2?Math.random()<.5:false;
+  G.R={...o,a:sc.a,cap:cap(sc.a,d),k,same,fails:shuf([...Array(n).keys()]).slice(0,k),bad:false};
+  G.steps=(G.mode=="rush"&&G.level<2)?[1,2]:[1,2,3];G.step=1;G.busy=false;G.y=0;
+  $("who").textContent=o.who;$("title").textContent=o.title;
+  $("reqs").innerHTML=o.reqs.map(r=>`<li>${r}</li>`).join("");
+  $("disks").innerHTML=d.map(x=>`<span class="dk">${x} TB</span>`).join("")+`<span>${diskTxt(d)}</span>`;
+  $("o1").innerHTML=LEVELS(lv).map(x=>`<button data-v="${x}">${x}</button>`).join("");
+  const c=G.R.cap,cs=new Set([c]);["RAID 0","RAID 1","RAID 5","RAID 6","RAID 10","JBOD"].forEach(l=>{const v=cap(l,d);if(v>0&&Number.isInteger(v))cs.add(v)});cs.add(n*Math.max(...d));const mn=Math.min(...d);[c*2,c+mn,c-mn,c+2*mn,c*3,c+3*mn,c*4].forEach(v=>{if(cs.size<4&&v>0)cs.add(v)});
+  const opts=shuf([c,...shuf([...cs].filter(x=>x!==c)).slice(0,3)]);
+  $("o2").innerHTML=opts.map(x=>`<button data-v="${x}">${x} TB</button>`).join("");
+  $("q3").textContent=`3. Ausfalltest: Im ${sc.a} fallen ${k} Platte${k>1?"n":""}${sc.a=="RAID 10"&&k==2?(same?" desselben Spiegelpaars":" aus verschiedenen Spiegelpaaren"):""} aus. Sind noch alle Daten da?`;
+  $("o3").innerHTML=`<button data-v="1">Ja, alles da</button><button data-v="0">Nein, Datenverlust</button>`;
+  $("fb").innerHTML="";$("next").style.display="none";
+  ["o1","o2","o3"].forEach((id,i)=>$(id).querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>answer(i+1,b))));
+  steps();
+  const sh=$("shaft");sh.querySelector(".tray")?.remove();
+  const t=document.createElement("div");t.className="tray";t.innerHTML=`<div class="bays">${d.map(x=>`<i style="flex:${x>8?8:Math.max(1,x)}">${x}</i>`).join("")}</div>`;sh.appendChild(t);G.tray=t;
+  G.landY=landY();G.speed=G.mode=="rush"?(sh.clientHeight-UNIT)/Math.max(11,26-G.level*2.5):0;
+  placeTray();$("o1").querySelector("button").focus({preventScroll:true});
+}
+const landY=()=>$("shaft").clientHeight-50-G.units.length*UNIT;
+function placeTray(){G.tray.style.transform=`translateY(${G.y}px)`}
+function steps(){[1,2,3].forEach(i=>{const s=$("s"+i);s.classList.toggle("off",!G.steps.includes(i)||i>G.step);s.classList.toggle("on",i==G.step);s.querySelectorAll("button").forEach(b=>{if(!b.classList.contains("ok")&&!b.classList.contains("no"))b.disabled=i!=G.step||G.busy})})}
+
+function answer(st,b){
+  if(G.busy||st!=G.step)return;const R=G.R;let right;
+  if(st==1)right=b.dataset.v==R.a;
+  if(st==2)right=+b.dataset.v==R.cap;
+  if(st==3){[...G.tray.querySelectorAll(".bays i")].forEach((el,i)=>el.classList.toggle("fail",R.fails.includes(i)));right=(b.dataset.v=="1")==survives(R.a,R.d.length,R.k,R.same)}
+  b.classList.add(right?"ok":"no");
+  if(!right){const c=[...$("o"+st).querySelectorAll("button")].find(x=>st==1?x.dataset.v==R.a:st==2?+x.dataset.v==R.cap:(x.dataset.v=="1")==survives(R.a,R.d.length,R.k,R.same));c.classList.add("ok")}
+  if(right){G.streak++;const p=[0,30,20,15][st]*combo();G.score+=p;pop("+"+p)}
+  else{G.streak=0;if(st==1){R.bad=true;if(G.mode=="rush")loseLife()}}
+  const [what,formula,tol]=INFO[R.a];
+  const msg={1:`${right?'<span class="good">Richtig.</span>':`<span class="bad">Falsch, gesucht war ${R.a}.</span>`} ${R.a}: ${what}.`,
+   2:`${right?'<span class="good">Richtig.</span>':'<span class="bad">Daneben.</span>'} ${R.a}: ${formula} = <b>${R.cap} TB</b>.`,
+   3:`${right?'<span class="good">Richtig.</span>':'<span class="bad">Falsch.</span>'} ${R.a} verkraftet den Ausfall von <b>${tol}</b>.`}[st];
+  $("fb").innerHTML=msg;hud();
+  if(G.lives<=0)return;
+  const nx=G.steps.find(s=>s>st);if(nx){G.step=nx;steps()}else finish(false)
+}
+
+function finish(crash){
+  G.busy=true;steps();const R=G.R;
+  if(crash){R.bad=true;$("fb").innerHTML=`<span class="bad">Crash! Der Einschub ist ungeprüft gelandet.</span> Gesucht war <b>${R.a}</b> mit <b>${R.cap} TB</b> Nutzkapazität (${INFO[R.a][1]}).`;G.streak=0;if(G.mode=="rush")loseLife();if(G.lives<=0)return}
+  else if(!R.bad&&G.mode=="rush"){const b=Math.max(0,Math.round((G.landY-G.y)/Math.max(1,G.speed)))*2;if(b){G.score+=b;pop(`Zeitbonus +${b}`)}}
+  G.tray.remove();
+  const u=document.createElement("div");u.className="unit land"+(R.bad?" bad":"");u.style.bottom=(G.units.length*UNIT+4)+"px";
+  u.innerHTML=`<div class="bays">${R.d.map(x=>`<i style="flex:${Math.max(1,Math.min(8,x))}">${x}</i>`).join("")}</div><span>${R.bad?"✕ ":""}${R.a} · ${R.cap} TB</span>`;
+  $("shaft").appendChild(u);G.units.push(u);G.done++;hud();dz();
+  if(G.units.length>=MAXU){setTimeout(()=>{G.units.forEach(x=>x.remove());G.units=[];dz();if(G.mode=="rush"){G.level++;G.score+=100;pop("Rack voll! Level "+G.level+" +100")}hud()},700)}
+  if(G.mode=="rush")setTimeout(()=>{if(G.mode=="rush"&&G.lives>0)newRound()},crash?3200:2200);
+  else{$("next").style.display="inline-block";$("next").focus()}
+}
+function loseLife(){G.lives--;hud();if(G.lives<=0){G.busy=true;steps();setTimeout(gameOver,1800)}}
+function dz(){$("dz").style.top=(landY()+48)+"px"}
+
+function loop(ts){const dt=Math.min(.05,(ts-(G.last||ts))/1000);G.last=ts;
+  if(G.mode=="rush"&&!G.busy&&G.tray){G.y+=G.speed*dt;if(G.y>=G.landY){G.y=G.landY;placeTray();finish(true)}else placeTray()}
+  requestAnimationFrame(loop)}
+const combo=()=>Math.min(5,1+Math.floor(G.streak/4));
+function pop(t){const p=$("pop");p.textContent=t;p.classList.remove("go");void p.offsetWidth;p.classList.add("go")}
+function hud(){$("vLives").textContent=G.mode=="train"?"∞":"♥".repeat(Math.max(0,G.lives))+"♡".repeat(Math.max(0,3-G.lives));$("vScore").textContent=G.score;$("vCombo").textContent="×"+combo();$("vLevel").textContent=G.mode=="train"?G.tl:G.level}
+function reset(){G.units.forEach(u=>u.remove());G.units=[];G.score=0;G.streak=0;G.done=0;G.lives=3;dz()}
+function startRush(){reset();G.mode="rush";G.level=1;hideOver();hud();newRound()}
+function startTrain(l){reset();G.mode="train";G.tl=l;hideOver();hud();newRound()}
+function gameOver(){G.mode="over";const nb=G.score>best;if(nb){best=G.score;try{localStorage.setItem("rs-best",best)}catch(e){}}
+  const r=G.score>=1500?"RAID-Architekt":G.score>=800?"Storage-Admin":G.score>=350?"Azubi im Serverraum":"Plattenschubser";
+  showOver(`<h2>Rack offline</h2><div class="big">${G.score}</div><p>Punkte, ${G.done} Aufträge, Level ${G.level}.${nb?" Neuer Rekord!":` Rekord: ${best}`}</p><p>Rang: <b>${r}</b></p><div class="btns"><button class="pri" id="oRush">Nochmal</button><button id="oMenu">Menü</button></div>`)}
+function menu(){G.mode="idle";G.busy=true;showOver(`<h2>Bau das Rack, bevor es kracht</h2><p>Ein Kundenauftrag kommt als Servereinschub mit Festplatten und sinkt ins Rack. Bevor er landet: das passende RAID-Level wählen, die Nutzkapazität berechnen und den Ausfalltest beantworten.</p>
+  <table><tr><th>Level</th><th>Nutzkapazität</th><th>verkraftet</th></tr>${Object.entries(INFO).map(([k,v])=>`<tr><td>${k}</td><td>${v[1]}</td><td>${v[2]}</td></tr>`).join("")}</table>
+  <p><b>Rush:</b> 3 Leben. Ein falsches RAID-Level oder ein ungeprüfter Einschub kostet eins. Je höher das Rack, desto kürzer der Fall. Ein volles Rack bringt das nächste Level.${best?` Rekord: <b>${best}</b>`:""}</p>
+  <div class="btns"><button class="pri" id="oRush">Rush starten</button></div>
+  <p style="margin-top:16px"><b>Training</b> ohne Zeitdruck:</p>
+  <div class="btns"><button data-t="1">RAID 0, 1, 5</button><button data-t="2">+ JBOD</button><button data-t="3">Alle inkl. RAID 6 und 10</button></div>`)}
+function showOver(h){$("overIn").innerHTML=h;$("over").style.display="flex";
+  $("oRush")?.addEventListener("click",startRush);$("oMenu")?.addEventListener("click",menu);
+  $("overIn").querySelectorAll("[data-t]").forEach(b=>b.addEventListener("click",()=>startTrain(+b.dataset.t)));$("overIn").querySelector("button")?.focus()}
+function hideOver(){$("over").style.display="none"}
+$("bMenu").addEventListener("click",menu);$("next").addEventListener("click",newRound);
+window.__rs={G,SC,cap,survives};
+dz();hud();menu();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

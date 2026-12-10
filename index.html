@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AP1 Arcade</title>
+<meta name="claude:search" content="Startseite einer Sammlung von sechs Lernspielen für die IT-Abschlussprüfung Teil 1: Kritischer Pfad Rush (Netzplan und Gantt), Subnet Sniper (IP-Adressen und Subnetting), RAID Stack (RAID-Level und Kapazität) Watt the Cost? (Prüfungsrechnungen) Phishing or Not? (Phishing erkennen) und SQL Dungeon (SQL-Abfragen). Sechs große Spielkarten im Stil des jeweiligen Spiels, wie ein Spielhallen-Menü, mit Themen und Übungsplan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=Schibsted+Grotesk:wght@800&family=Chakra+Petch:wght@700&family=Barlow+Condensed:wght@700&family=Black+Ops+One&family=Pixelify+Sans:wght@700&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful arcade lobby, but tells you plainly what each game trains for the exam
+   IDEA: a game-hall select screen where each cabinet keeps its own game's livery
+   PICTURE: four large cabinet cards, each with a small scene drawn from its game
+   COLOUR and TYPE: near-black hall, each card in its game's flat palette; Space Grotesk + Inter, card titles in each game's face
+   LAYOUT: title row, 2x2 grid of cards, then a short weekly plan; one column on phones */
+:root{color-scheme:dark;--bg:#0f1012;--ink:#f1f0ec;--mute:#a3a29c;--line:#2a2b2f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(24px,4vw,56px) max(4vw,16px)}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:14px 30px;margin-bottom:clamp(20px,3vw,36px)}
+h1{font:700 clamp(40px,7vw,72px)/1 "Space Grotesk",sans-serif;margin:0;letter-spacing:-.03em}
+h1 span{display:inline-block;background:#ffcc00;color:#111;padding:0 .14em;border-radius:6px;transform:rotate(-2deg)}
+header p{max-width:46ch;margin:0;color:var(--mute);font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,2vw,24px)}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.g{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 42%;gap:16px;border-radius:14px;padding:clamp(18px,2.5vw,28px);text-decoration:none;color:var(--c);background:var(--b);min-height:300px;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.g:hover,.g:focus-visible{transform:translateY(-4px);box-shadow:0 14px 0 -4px var(--a)}
+.g:focus-visible{outline:3px solid #ffcc00;outline-offset:3px}
+@media(max-width:480px){.g{grid-template-columns:minmax(0,1fr)}.g svg{max-height:150px}}
+.g h2{margin:0 0 6px;font-size:clamp(28px,3.4vw,38px);line-height:1.05}
+.g .d{margin:0 0 12px;opacity:.85}
+.g ul{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.g li{font-size:13px;padding:3px 9px;border-radius:99px;border:1px solid currentColor;opacity:.8;white-space:nowrap}
+.g .ex{font-size:13px;opacity:.7;margin:0 0 16px}
+.g .play{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:8px;background:var(--a);color:var(--ac);font-weight:600}
+.g svg{width:100%;height:100%;max-height:240px;align-self:center}
+.txt{display:flex;flex-direction:column}
+.txt .play{margin-top:auto;align-self:flex-start}
+.p1{--b:#e7e4df;--c:#141210;--a:#c8371e;--ac:#fff}.p1 h2{font-family:"Schibsted Grotesk",sans-serif;font-weight:800}
+.p2{--b:#1240e0;--c:#fff;--a:#fff;--ac:#1240e0}.p2 h2{font-family:"Space Grotesk",sans-serif}
+.p3{--b:#191c22;--c:#e9edf2;--a:#f5a524;--ac:#1a1205;border:1px solid #2e333c}.p3 h2{font-family:"Chakra Petch",sans-serif}
+.p4{--b:#ffcc00;--c:#151515;--a:#151515;--ac:#ffcc00}.p4 h2{font-family:"Barlow Condensed",sans-serif;font-size:clamp(34px,4vw,46px)}
+.p5{--b:#fff;--c:#14171c;--a:#d62f2f;--ac:#fff;}.p5 h2{font-family:"Black Ops One",sans-serif;font-weight:400}.p5 h2 span{color:#2457c5}
+.p6{--b:#1e1d23;--c:#ecebef;--a:#ff9f1c;--ac:#1b1206;border:1px solid #38353f}.p6 h2{font-family:"Pixelify Sans",sans-serif;color:#ff9f1c}
+.plan{margin-top:clamp(28px,4vw,48px);display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;border-top:1px solid var(--line);padding-top:24px}
+@media(max-width:760px){.plan{grid-template-columns:minmax(0,1fr)}}
+.plan h3{font:700 26px/1.1 "Space Grotesk",sans-serif;margin:0}
+.plan h3+p{color:var(--mute);margin:8px 0 0;font-size:15px}
+.days{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.day{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.day b{display:block;font:700 15px "Space Grotesk",sans-serif;margin-bottom:2px}
+.day span{color:var(--mute);font-size:14px}
+footer{margin-top:28px;color:var(--mute);font-size:13px}
+@media (prefers-reduced-motion:reduce){.g{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>AP1 <span>Arcade</span></h1>
+  <p>Sechs Lernspiele zu den Aufgaben, die in der Abschlussprüfung Teil 1 immer wiederkommen. Jedes hat einen Rush-Modus gegen die Uhr und ein Training mit Lösungsweg.</p>
+</header>
+<div class="grid">
+  <a class="g p1" href="kritischer-pfad-rush.html">
+    <div class="txt">
+      <h2>Kritischer Pfad Rush</h2>
+      <p class="d">Netzplan ausfüllen, kritischen Pfad finden, Gantt zeichnen.</p>
+      <ul><li>FAZ / FEZ</li><li>SAZ / SEZ</li><li>GP / FP</li><li>Gantt</li><li>Verzögerung</li></ul>
+      <p class="ex">Wie in 2021 Herbst, 2023 Herbst, 2025 Frühjahr</p>
+      <span class="play">Spielen →</span>
+    </div>
+    <svg viewBox="0 0 220 200" aria-hidden="true">
+      <g fill="none" stroke-width="2.5"><path d="M64 60C90 60 90 40 118 40" stroke="#c8371e"/><path d="M64 60C90 60 90 140 118 140" stroke="#141210"/><path d="M168 40C190 40 186 95 196 95" stroke="#c8371e"/><path d="M168 140C190 140 186 105 196 105" stroke="#141210"/></g>
+      <g font-family="Schibsted Grotesk,sans-serif" font-weight="800" font-size="13">
+        <rect x="14" y="34" width="50" height="52" rx="3" fill="#fff" stroke="#c8371e" stroke-width="2.5"/><path d="M14 52h50M14 70h50M39 34v18M39 70v16" stroke="#c8371e" stroke-width="1.5"/><text x="20" y="66" fill="#c8371e">A</text>
+        <rect x="118" y="14" width="50" height="52" rx="3" fill="#fff" stroke="#c8371e" stroke-width="2.5"/><path d="M118 32h50M118 50h50M143 14v18M143 50v16" stroke="#c8371e" stroke-width="1.5"/><text x="124" y="46" fill="#c8371e">B</text>
+        <rect x="118" y="114" width="50" height="52" rx="3" fill="#fff" stroke="#141210" stroke-width="2"/><path d="M118 132h50M118 150h50M143 114v18M143 150v16" stroke="#141210" stroke-width="1.2"/><text x="124" y="146" fill="#141210">C</text>
+      </g>
+      <g><rect x="20" y="180" width="70" height="10" rx="2" fill="#c8371e"/><rect x="90" y="180" width="60" height="10" rx="2" fill="#c8371e"/><rect x="90" y="168" width="40" height="8" rx="2" fill="#141210"/></g>
+    </svg>
+  </a>
+  <a class="g p2" href="subnet-sniper.html">
+    <div class="txt">
+      <h2>Subnet Sniper</h2>
+      <p class="d">Schieß die richtigen Adressen ab, bevor die Zeit abläuft.</p>
+      <ul><li>Netz / Broadcast</li><li>Hostbereich</li><li>CIDR</li><li>APIPA</li><li>Privat</li><li>IPv6</li></ul>
+      <p class="ex">Wie in 2022 Frühjahr, 2022 Herbst, 2024 Herbst, 2025 Frühjahr</p>
+      <span class="play">Spielen →</span>
+    </div>
+    <svg viewBox="0 0 220 200" aria-hidden="true">
+      <defs><pattern id="gr" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#fff" stroke-opacity=".18"/></pattern></defs>
+      <rect width="220" height="200" rx="10" fill="url(#gr)"/>
+      <g font-family="Space Grotesk,sans-serif" font-weight="700" font-size="13">
+        <rect x="16" y="26" width="118" height="30" rx="15" fill="#fff"/><text x="30" y="46" fill="#0b0d14">192.168.20.10</text>
+        <rect x="90" y="86" width="118" height="30" rx="15" fill="#fff" opacity=".55"/><text x="104" y="106" fill="#0b0d14">169.254.3.17</text>
+        <rect x="24" y="146" width="108" height="30" rx="15" fill="#fff" opacity=".55"/><text x="40" y="166" fill="#0b0d14">255.255.0.0</text>
+      </g>
+      <g fill="none" stroke="#ffb400" stroke-width="3"><circle cx="75" cy="41" r="24"/><path d="M75 7v18M75 57v18M41 41h18M91 41h18"/></g>
+    </svg>
+  </a>
+  <a class="g p3" href="raid-stack.html">
+    <div class="txt">
+      <h2>RAID Stack</h2>
+      <p class="d">Passendes RAID wählen, Kapazität rechnen, bevor der Einschub landet.</p>
+      <ul><li>RAID 0 / 1 / 5</li><li>RAID 6 / 10</li><li>JBOD</li><li>Nutzkapazität</li><li>Ausfalltest</li></ul>
+      <p class="ex">Wie in 2021 Herbst, 2022 Herbst, 2024 Herbst</p>
+      <span class="play">Spielen →</span>
+    </div>
+    <svg viewBox="0 0 220 200" aria-hidden="true">
+      <rect x="30" y="4" width="160" height="192" rx="6" fill="#15181d" stroke="#2b3039" stroke-width="8"/>
+      <g id="u"><rect x="42" y="0" width="136" height="26" rx="3" fill="#323843" stroke="#4a5260"/><g fill="#171a20" stroke="#3d4450"><rect x="48" y="5" width="22" height="16"/><rect x="73" y="5" width="22" height="16"/><rect x="98" y="5" width="22" height="16"/><rect x="123" y="5" width="22" height="16"/></g><g fill="#f5a524"><circle cx="59" cy="9" r="1.8"/><circle cx="84" cy="9" r="1.8"/><circle cx="109" cy="9" r="1.8"/><circle cx="134" cy="9" r="1.8"/></g></g>
+      <use href="#u" y="34" stroke="#f5a524"/><rect x="42" y="34" width="136" height="26" rx="3" fill="none" stroke="#f5a524"/>
+      <use href="#u" y="132"/><use href="#u" y="162"/>
+      <text x="152" y="179" font-family="Chakra Petch,sans-serif" font-size="9" font-weight="700" fill="#e9edf2">R5</text>
+      <text x="152" y="149" font-family="Chakra Petch,sans-serif" font-size="9" font-weight="700" fill="#e9edf2">R1</text>
+      <path d="M42 126h136" stroke="#ff5149" stroke-dasharray="6 5" stroke-width="1.5"/>
+    </svg>
+  </a>
+  <a class="g p4" href="watt-the-cost.html">
+    <div class="txt">
+      <h2>Watt the Cost?</h2>
+      <p class="d">Schnellrechnen wie in der Prüfung, mit Lösungsweg nach jeder Aufgabe.</p>
+      <ul><li>Energiekosten</li><li>Wirkungsgrad</li><li>Amortisation</li><li>USt.</li><li>MiB / GiB</li><li>Tilgung</li></ul>
+      <p class="ex">Wie in 2021 Herbst, 2022 Herbst, 2023 Herbst, 2024 Herbst, 2025 Frühjahr</p>
+      <span class="play">Spielen →</span>
+    </div>
+    <svg viewBox="0 0 220 200" aria-hidden="true">
+      <rect x="40" y="6" width="140" height="188" rx="14" fill="#1b1b1b"/>
+      <rect x="54" y="20" width="112" height="132" rx="6" fill="#fbfbf8"/>
+      <g font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="20" fill="#fff" text-anchor="middle">
+        <rect x="62" y="46" width="16" height="26" rx="2" fill="#151515"/><text x="70" y="66">0</text>
+        <rect x="80" y="46" width="16" height="26" rx="2" fill="#151515"/><text x="88" y="66">4</text>
+        <rect x="98" y="46" width="16" height="26" rx="2" fill="#151515"/><text x="106" y="66">2</text>
+        <rect x="116" y="46" width="16" height="26" rx="2" fill="#151515"/><text x="124" y="66">6</text>
+        <rect x="134" y="46" width="16" height="26" rx="2" fill="#d7261e"/><text x="142" y="66">8</text>
+      </g>
+      <rect x="64" y="88" width="92" height="14" rx="2" fill="#151515"/><rect x="68" y="91" width="84" height="8" fill="#b9b6ad"/><rect x="118" y="91" width="9" height="8" fill="#d7261e"/>
+      <rect x="64" y="116" width="92" height="24" rx="3" fill="#ffcc00"/><text x="110" y="133" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="14" fill="#151515">kWh · EUR</text>
+      <circle cx="70" cy="174" r="5" fill="#3a3a3a"/><circle cx="150" cy="174" r="5" fill="#3a3a3a"/>
+    </svg>
+  </a>
+  <a class="g p5" href="phishing-or-not.html">
+    <div class="txt">
+      <h2>Phishing or <span>Not?</span></h2>
+      <p class="d">Mails nach links oder rechts wischen, dann die Warnzeichen markieren.</p>
+      <ul><li>Absenderdomain</li><li>Zeitdruck</li><li>Anrede</li><li>Linkziel</li><li>Anhänge</li><li>CEO-Fraud</li><li>Richtig reagieren</li></ul>
+      <p class="ex">Wie in 2021 Herbst, 2023 Herbst, 2024 Herbst</p>
+      <span class="play">Spielen →</span>
+    </div>
+    <svg viewBox="0 0 220 200" aria-hidden="true">
+      <rect x="24" y="22" width="172" height="150" rx="10" fill="#f3f5f8" stroke="#d5dae1"/>
+      <rect x="24" y="22" width="172" height="22" rx="10" fill="#e6e9ee"/><circle cx="38" cy="33" r="3" fill="#c4cad3"/><circle cx="48" cy="33" r="3" fill="#c4cad3"/>
+      <rect x="40" y="56" width="120" height="10" rx="3" fill="#fff3b0"/><rect x="40" y="56" width="120" height="10" rx="3" fill="none" stroke="#d1a500"/>
+      <g fill="#c4cad3"><rect x="40" y="78" width="140" height="6" rx="3"/><rect x="40" y="92" width="120" height="6" rx="3"/><rect x="40" y="106" width="132" height="6" rx="3"/></g>
+      <rect x="40" y="124" width="70" height="8" rx="3" fill="#2457c5"/>
+      <g transform="rotate(-14 110 120)"><rect x="40" y="96" width="140" height="44" rx="6" fill="none" stroke="#d62f2f" stroke-width="5"/><text x="110" y="128" text-anchor="middle" font-family="Black Ops One,sans-serif" font-size="27" fill="#d62f2f">PHISHING</text></g>
+    </svg>
+  </a>
+  <a class="g p6" href="sql-dungeon.html">
+    <div class="txt">
+      <h2>SQL Dungeon</h2>
+      <p class="d">23 Räume, jede Tür öffnet nur die richtige Abfrage auf eine echte Datenbank.</p>
+      <ul><li>SELECT / WHERE</li><li>LIKE / IS NULL</li><li>GROUP BY</li><li>HAVING</li><li>JOIN</li><li>INSERT / UPDATE / DELETE</li></ul>
+      <p class="ex">Wie in 2022 Herbst, 2023 Herbst, 2024 Herbst</p>
+      <span class="play">Spielen →</span>
+    </div>
+    <svg viewBox="0 0 220 200" aria-hidden="true">
+      <rect x="20" y="10" width="180" height="180" rx="6" fill="#141317"/>
+      <g fill="#2a2830" stroke="#38353f"><rect x="34" y="24" width="34" height="34" rx="3"/><rect x="78" y="24" width="34" height="34" rx="3"/><rect x="122" y="24" width="34" height="34" rx="3"/><rect x="34" y="68" width="34" height="34" rx="3"/></g>
+      <g fill="#3a3115" stroke="#6b5a1f"><rect x="34" y="24" width="34" height="34" rx="3"/><rect x="78" y="24" width="34" height="34" rx="3"/><rect x="122" y="24" width="34" height="34" rx="3"/></g>
+      <rect x="34" y="68" width="34" height="34" rx="3" fill="#0f0e12" stroke="#ff9f1c" stroke-width="2.5"/>
+      <circle cx="51" cy="85" r="9" fill="#ff9f1c" opacity=".35"/><path d="M51 78c4 5 4 8 0 12-4-4-4-7 0-12z" fill="#ff9f1c"/>
+      <g font-family="JetBrains Mono,monospace" font-size="11" font-weight="600"><text x="34" y="130" fill="#7cc7ff">SELECT</text><text x="82" y="130" fill="#ecebef">*</text><text x="34" y="148" fill="#7cc7ff">FROM</text><text x="70" y="148" fill="#ecebef">Ticket</text><text x="34" y="166" fill="#7cc7ff">WHERE</text><text x="76" y="166" fill="#ecebef">Status='offen'</text></g>
+      <g fill="#e8c547"><circle cx="170" cy="85" r="7"/><circle cx="160" cy="95" r="7"/><circle cx="178" cy="98" r="7"/></g>
+    </svg>
+  </a>
+</div>
+<section class="plan">
+  <div><h3>Eine Woche, 20 Minuten am Tag</h3><p>Erst im Training den Lösungsweg lernen, dann im Rush auf Tempo spielen. Den Rekord speichert jedes Spiel in deinem Browser.</p></div>
+  <div class="days">
+    <div class="day"><b>Mo · Do</b><span>Kritischer Pfad Rush, dann ein Gantt im Training</span></div>
+    <div class="day"><b>Di · Fr</b><span>Subnet Sniper im Rush, danach eine Runde Phishing or Not?</span></div>
+    <div class="day"><b>Mi · Sa</b><span>Zwei Räume SQL Dungeon, dann Watt the Cost? oder RAID Stack</span></div>
+    <div class="day"><b>So</b><span>Eine alte Prüfung unter Echtbedingungen (90 min)</span></div>
+  </div>
+</section>
+<footer>Die Aufgaben werden zufällig erzeugt, nach dem Muster der IHK-Prüfungen 2021 bis 2025. Sie ersetzen nicht die Originalaufgaben.</footer>
+</div>
+</body>
+</html>

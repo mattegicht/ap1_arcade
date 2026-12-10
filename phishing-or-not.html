@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phishing or Not?</title>
+<meta name="claude:search" content="Ein Lernspiel zur IT-Sicherheit für die IT-Abschlussprüfung Teil 1. E-Mails einer erfundenen Firma erscheinen als Karte, man wischt sie nach links (Phishing) oder rechts (echt), markiert danach die Warnzeichen wie falsche Absenderdomain, Zeitdruck, unpersönliche Anrede oder gefährliche Anhänge und beantwortet Fragen zum richtigen Verhalten. Mit Stempeln, Leben, Combo, Rush- und Trainingsmodus.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quick, slightly cheeky security drill; explanations calm and exact
+   IDEA: an inbox where each mail is a paper card you stamp PHISHING or ECHT, like a mailroom inspector
+   PICTURE: the mail card itself, large, a realistic mail-client pane with rubber stamps appearing as you drag
+   COLOUR and TYPE: slate ground, white mail paper, stamp red and stamp blue; IBM Plex Sans + Black Ops One for stamps
+   LAYOUT: stats, mail card centred, decision buttons under it, explanation below; one column everywhere */
+:root{color-scheme:light dark;--bg:light-dark(#dfe3e8,#121519);--paper:light-dark(#fff,#1c2026);--ink:light-dark(#14171c,#e9ecf1);--mute:light-dark(#5b6470,#9aa3af);--line:light-dark(#d5dae1,#2d333b);--red:#d62f2f;--blue:#2457c5;--soft:light-dark(#f3f5f8,#242a31);--hl:light-dark(#fff3b0,#4a4314)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:900px;margin:0 auto;padding:clamp(16px,3vw,30px) max(4vw,14px)}
+header{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:end;justify-content:space-between}
+h1{font:400 clamp(32px,5.5vw,50px)/1 "Black Ops One",sans-serif;margin:0}
+h1 .r{color:var(--red)}h1 .b{color:var(--blue)}
+.stats{display:flex;gap:20px;flex-wrap:wrap;align-items:end}
+.stat b{display:block;font:700 24px/1 "IBM Plex Sans";font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat small{font-size:13px;color:var(--mute)}
+button{font:600 16px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+button:focus-visible,.seg:focus-visible,.ml:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#tbar{height:6px;background:var(--line);border-radius:3px;margin-top:16px;overflow:hidden}
+#tbar i{display:block;height:100%;background:var(--blue);width:100%}
+#tbar i.low{background:var(--red)}
+#stage{position:relative;margin-top:14px;touch-action:pan-y}
+#card{position:relative;background:var(--paper);border-radius:12px;box-shadow:0 2px 0 var(--line),0 18px 40px #0002;overflow:hidden;user-select:none;cursor:grab;will-change:transform}
+#card.hunt{cursor:default;user-select:text}
+#card .bar{display:flex;gap:6px;padding:10px 14px;background:var(--soft);border-bottom:1px solid var(--line);align-items:center;font-size:13px;color:var(--mute)}
+#card .bar i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.hd{padding:16px 20px 10px;border-bottom:1px solid var(--line)}
+.subj{font-size:clamp(19px,2.6vw,23px);font-weight:700;line-height:1.25;margin:0 0 10px}
+.from{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;flex:none}
+.from .nm{font-weight:600}
+.from .ad{color:var(--mute);font-size:14px}
+.meta{font-size:13px;color:var(--mute);margin-top:4px}
+.bd{padding:16px 20px 18px;font-size:16px}
+.bd p{margin:0 0 10px}
+.ml{color:var(--blue);text-decoration:underline;cursor:pointer;font-weight:600}
+.att{display:inline-flex;gap:8px;align-items:center;margin-top:6px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:14px}
+.att::before{content:"";width:14px;height:18px;border:2px solid var(--mute);border-radius:2px}
+#status{font-size:13px;padding:6px 14px;background:var(--soft);border-top:1px solid var(--line);color:var(--mute);min-height:30px;font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.stamp{position:absolute;top:70px;font:400 clamp(34px,6vw,54px)/1 "Black Ops One",sans-serif;padding:6px 14px;border:5px solid currentColor;border-radius:8px;opacity:0;pointer-events:none;z-index:3;mix-blend-mode:multiply}
+:root[data-theme=dark] .stamp{mix-blend-mode:normal}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .stamp{mix-blend-mode:normal}}
+#stP{left:18px;color:var(--red);transform:rotate(-14deg)}
+#stE{right:18px;color:var(--blue);transform:rotate(12deg)}
+.seg{border-radius:3px;transition:background .15s}
+#card.hunt .seg{cursor:pointer;background:transparent;box-shadow:inset 0 -2px 0 var(--line)}
+#card.hunt .seg:hover{background:var(--soft)}
+.seg.found{background:var(--hl)!important;box-shadow:inset 0 -2px 0 #d1a500!important}
+.seg.wrong{background:color-mix(in srgb,var(--red) 18%,transparent)!important}
+.seg.missed{box-shadow:inset 0 0 0 2px var(--red)!important}
+.tagc{display:inline-block;font-size:11px;font-weight:700;background:#d1a500;color:#14171c;border-radius:4px;padding:0 5px;margin-left:4px;vertical-align:middle}
+.tagc.m{background:var(--red);color:#fff}
+#acts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+#acts button{min-width:170px;font-size:17px}
+#bP{background:var(--red);border-color:var(--red);color:#fff}
+#bE{background:var(--blue);border-color:var(--blue);color:#fff}
+#huntBar{display:none;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:16px;background:var(--paper);border-radius:10px;padding:12px 16px}
+#info{margin-top:16px;background:var(--paper);border-radius:10px;padding:16px 18px;display:none}
+#info h3{margin:0 0 6px;font-size:18px}
+#info ul{margin:6px 0 0;padding-left:20px}
+#quiz{margin-top:14px;display:none;background:var(--paper);border-radius:12px;padding:20px}
+#quiz h3{margin:0 0 12px;font-size:20px;line-height:1.3}
+#quiz .opts{display:grid;gap:8px}
+#quiz .opts button{text-align:left;padding:10px 14px;height:auto;background:transparent;color:var(--ink);border:2px solid var(--line);font-weight:500}
+#quiz .opts button.ok{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 14%,transparent)}
+#quiz .opts button.no{border-color:var(--red);background:color-mix(in srgb,var(--red) 14%,transparent)}
+.hint{font-size:13px;color:var(--mute);text-align:center;margin-top:10px}
+#over{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.ov{background:var(--paper);border-radius:14px;padding:26px;max-width:540px;box-shadow:0 20px 50px #0003}
+.ov h2{font:400 32px/1.1 "Black Ops One";margin:0 0 10px}
+.ov p{margin:0 0 14px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.big{font:700 46px/1 "IBM Plex Sans"}
+#pop{position:fixed;left:50%;top:18%;transform:translateX(-50%);font:700 24px "IBM Plex Sans";pointer-events:none;opacity:0;z-index:11}
+#pop.go{animation:pop .9s}
+@keyframes pop{0%{opacity:0;translate:0 10px}20%{opacity:1}100%{opacity:0;translate:0 -30px}}
+.fly{transition:transform .35s ease-in,opacity .35s}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a href="index.html" style="display:inline-block;margin:10px 0 0 max(4vw,14px);padding:6px 0;font:600 14px system-ui,sans-serif;color:inherit;opacity:.75">← Alle Spiele</a>
+<div class="wrap">
+<header>
+  <h1><span class="r">Phishing</span> or <span class="b">Not?</span></h1>
+  <div class="stats">
+    <div class="stat"><b id="vLives">♥♥♥</b><small>Leben</small></div>
+    <div class="stat"><b id="vScore">0</b><small>Punkte</small></div>
+    <div class="stat"><b id="vCombo">×1</b><small>Combo</small></div>
+    <div class="stat"><b id="vMail">0</b><small>Mails</small></div>
+    <button class="ghost" id="bMenu">Menü</button>
+  </div>
+</header>
+<div id="tbar"><i id="tfill"></i></div>
+<div id="stage">
+  <article id="card" aria-live="polite">
+    <div class="bar"><i></i><i></i><i></i><span style="margin-left:8px">Posteingang · a.becker@muster-gmbh.de</span></div>
+    <div id="mail"></div>
+    <div id="status">Fahre über einen Link oder tippe ihn an, um das echte Ziel zu sehen.</div>
+    <div class="stamp" id="stP">PHISHING</div><div class="stamp" id="stE">ECHT</div>
+  </article>
+</div>
+<div id="acts"><button id="bP">← Phishing</button><button id="bE">Echt →</button></div>
+<p class="hint" id="hint">Karte wischen, Pfeiltasten oder Buttons.</p>
+<div id="huntBar"><span id="huntT"><b>Markiere alle Warnzeichen</b> in der Mail.</span><button id="bDone">Fertig</button></div>
+<div id="info"></div>
+<div id="quiz"></div>
+<div style="text-align:center;margin-top:14px"><button id="bNext" style="display:none">Nächste Mail</button></div>
+</div>
+<div id="over"><div class="ov" id="overIn"></div></div>
+<div id="pop"></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const CL={sender:"Absenderadresse passt nicht zum angeblichen Absender",greeting:"Unpersönliche Anrede",urgency:"Zeitdruck oder Drohung",data:"Abfrage von Passwort, PIN, Konto- oder Kartendaten",link:"Linkziel führt auf eine fremde Domain",attach:"Gefährlicher Dateianhang",errors:"Rechtschreib- oder Grammatikfehler",offer:"Unrealistischer Gewinn oder Lockangebot",secret:"Geheimhaltung, normale Abläufe sollen umgangen werden",payment:"Zahlungsaufforderung oder neue Bankverbindung"};
+const SH={sender:"Absender",greeting:"Anrede",urgency:"Zeitdruck",data:"Datenabfrage",link:"Linkziel",attach:"Anhang",errors:"Fehler",offer:"Lockangebot",secret:"Geheimhaltung",payment:"Zahlung"};
+const day=()=>pick(["Mo","Di","Mi","Do","Fr"])+`, ${rnd(1,28)}.${rnd(1,12)}. · ${rnd(7,17)}:${String(rnd(0,59)).padStart(2,"0")}`;
+const num=()=>String(rnd(10000000,99999999));
+// Fictional company: Muster GmbH (muster-gmbh.de). Fictional external brands only.
+const P=[
+ ()=>({fn:"Mustertaler Bank",fa:["sicherheit@mustertaler-bank-service.com","sender"],sub:["Ihr Konto wurde vorübergehend gesperrt!","urgency"],body:[["Sehr geehrter Kunde,","greeting"],["bei einer Routineprüfung haben wir ungewöhnliche Aktivitäten festgestellt.",null],["Bestätigen Sie innerhalb von 24 Stunden Ihre Identität, sonst wird Ihre Konto endgültig gelöscht.","urgency"],["Halten Sie dazu Ihre Online-Banking-PIN und eine TAN bereit.","data"]],link:["Jetzt Konto entsperren","https://mustertaler-bank.sicherheit-check.com/login","link"],extra:"errors"}),
+ ()=>({fn:"FlinkPost Zustellung",fa:["info@flinkpost-zustellung.top","sender"],sub:[`Ihre Sendung ${num()} konnte nicht zugestellt werden`,null],body:[["Hallo,","greeting"],["Ihr Paket liegt in unserem Verteilzentrum.",null],["Für die Zustellung fällt eine Zollgebühr von 1,99 EUR an.","payment"],["Geben Sie Ihre Kreditkartendaten ein, um die Gebühr zu bezahlen.","data"],["Ohne Zahlung binnen 48 Stunden geht das Paket an den Absender zurück.","urgency"]],link:["Gebühr bezahlen","https://flinkpost-zustellung.top/pay","link"]}),
+ ()=>({fn:"IT-Support Muster GmbH",fa:["it-support@rnuster-gmbh.de","sender"],sub:["DRINGEND: Ihr Passwort läuft heute ab","urgency"],body:[["Sehr geehrter Mitarbeiter,","greeting"],["aufgrund einer Sicherheitsumstellung läuft Ihr Passwort heute um 16:00 Uhr ab.","urgency"],["Bitte geben Sie über den folgenden Link Ihr aktuelles und ein neues Passwort ein.","data"],["Danach können Sie wie gewohnt weiterarbeiten.",null]],link:["Passwort jetzt aktualisieren","https://muster-gmbh.passwort-reset.co/","link"]}),
+ ()=>({fn:"Dr. Weber (Geschäftsführung)",fa:["gf.weber.privat@mailbox-free.net","sender"],sub:["Vertraulich – kurze Bitte",null],body:[["Hallo Alex,",null],["ich bin gerade in einem wichtigen Termin und telefonisch nicht erreichbar.",null],[`Bitte überweisen Sie heute noch ${rnd(12,49)}.${rnd(100,999)},00 EUR an unsere neue Bankverbindung für eine Firmenübernahme.`,"payment"],["Sprechen Sie bitte mit niemandem darüber, auch nicht mit der Buchhaltung.","secret"],["Es muss bis 14 Uhr erledigt sein.","urgency"]]}),
+ ()=>({fn:"Buchhaltung Bürowelt Schmidt",fa:["rechnung@buerowelt-schmidt-billing.net","sender"],sub:[`Offene Rechnung Nr. ${rnd(4000,9999)} – letzte Mahnung`,"urgency"],body:[["Guten Tag,","greeting"],["trotz mehrfacher Erinnerung ist unsere Rechnung noch offen.",null],["Bei Nichtzahlung bis morgen übergeben wir den Vorgang an ein Inkassobüro.","urgency"],["Die Rechnung finden Sie im Anhang.",null]],att:[pick(["Rechnung_04-2026.pdf.exe","Rechnung_Details.zip","Mahnung.docm"]),"attach"]}),
+ ()=>({fn:"WolkenDrive",fa:["no-reply@share-documents.xyz","sender"],sub:["Jana Krüger hat ein Dokument mit Ihnen geteilt",null],body:[["Hallo Nutzer,","greeting"],["ein neues Dokument „Gehaltsliste_2026.xlsx“ wurde für Sie freigegeben.",null],["Melden Sie sich mit Ihrem Firmen-Benutzernamen und Passwort an, um es zu öffnen.","data"]],link:["Dokument öffnen","https://wolkendrive.de.konto-verify.net/open","link"]}),
+ ()=>({fn:"Gewinnspiel-Team",fa:["gewinn@super-preise24.info","sender"],sub:["Herzlichen Glückwunsch, Sie haben gewonnen!!!","offer"],body:[["Liebe Gewinnerin, lieber Gewinner,","greeting"],["Sie wurden als Gewinner von ein neues Smartphone im Wert von 1.200 EUR ausgewählt.","offer"],["Bezahlen Sie nur 2,99 EUR Versandkosten.","payment"],["Das Angebot gilt nur noch heute!","urgency"]],link:["Gewinn sichern","https://super-preise24.info/claim","link"],extra:"errors"}),
+ ()=>({fn:"Bürowelt Schmidt",fa:["buchhaltung@buerowelt-schmidt.co","sender"],sub:["Änderung unserer Bankverbindung",null],body:[["Sehr geehrte Damen und Herren,","greeting"],["unsere Bankverbindung hat sich geändert.",null],[`Bitte überweisen Sie ab sofort alle Rechnungen auf das neue Konto IBAN DE${rnd(10,99)} ${rnd(1000,9999)} ${rnd(1000,9999)} ${rnd(1000,9999)}.`,"payment"],["Eine telefonische Rückfrage ist nicht nötig.","secret"]]}),
+ ()=>({fn:"Telefonanlage",fa:["voicemail@pbx-notify.online","sender"],sub:["Neue Sprachnachricht (0:47)",null],body:[["Sie haben eine neue Sprachnachricht erhalten.",null],["Öffnen Sie den Anhang und melden Sie sich mit Ihrem Firmenpasswort an, um sie anzuhören.","data"]],att:["Voicemail_0312.htm","attach"]})
+];
+const L=[
+ ()=>({fn:"IT-Support Muster GmbH",fa:["it-support@muster-gmbh.de"],sub:["Wartungsfenster am Samstag"],body:[["Hallo Alex,"],[`am Samstag zwischen 8 und 12 Uhr spielen wir Updates auf den Fileserver ein.`],["In dieser Zeit sind die Netzlaufwerke nicht erreichbar."],["Details stehen wie immer im Intranet."]],link:["Wartungsplan im Intranet","https://intranet.muster-gmbh.de/wartung"],why:"Interne Absenderadresse, persönliche Anrede, kein Zeitdruck, keine Datenabfrage, der Link bleibt im Firmen-Intranet."}),
+ ()=>({fn:"IT-Support Muster GmbH",fa:["it-support@muster-gmbh.de"],sub:["Dein Passwort läuft in 7 Tagen ab"],body:[["Hallo Alex,"],["dein Windows-Passwort läuft in 7 Tagen ab."],["Ändere es wie gewohnt über Strg+Alt+Entf → „Kennwort ändern“."],["Wir fragen dich niemals per E-Mail nach deinem Passwort."]],why:"Richtige interne Domain, kein Link, die Änderung läuft über den bekannten Weg am PC und es wird kein Passwort abgefragt."}),
+ ()=>({fn:"FlinkPost",fa:["benachrichtigung@flinkpost.de"],sub:[`Ihre Sendung ${num()} kommt morgen`],body:[["Hallo Alex Becker,"],["Ihre Bestellung bei Bürowelt Schmidt wird morgen zwischen 10 und 14 Uhr zugestellt."],["Den aktuellen Status sehen Sie in der Sendungsverfolgung."]],link:["Sendung verfolgen","https://www.flinkpost.de/sendung"],why:"Domain passt zum Paketdienst, persönliche Anrede, Bezug auf eine echte Bestellung, keine Zahlung und keine Daten verlangt."}),
+ ()=>({fn:"Jana Krüger",fa:["j.krueger@muster-gmbh.de"],sub:["Protokoll von heute"],body:[["Hi Alex,"],["wie besprochen schicke ich dir das Protokoll vom Projektmeeting."],["Schau bitte bis Freitag drüber, ob ich bei den Server-Terminen alles richtig notiert habe."],["Danke dir!"]],att:["Protokoll_KW12.pdf"],why:"Kollegin mit interner Adresse, Bezug auf ein gemeinsames Meeting, normale Frist, ungefährlicher PDF-Anhang."}),
+ ()=>({fn:"Mustertaler Bank",fa:["info@mustertaler-bank.de"],sub:["Ihr Kontoauszug steht bereit"],body:[["Guten Tag Alex Becker,"],["Ihr neuer Kontoauszug liegt im Online-Banking für Sie bereit."],["Bitte melden Sie sich wie gewohnt direkt über unsere Website an."],["Wir fragen Sie niemals per E-Mail nach PIN oder TAN."]],why:"Richtige Bank-Domain, persönliche Anrede, kein Link, keine Datenabfrage, kein Druck."}),
+ ()=>({fn:"Bürowelt Schmidt",fa:["newsletter@buerowelt-schmidt.de"],sub:["Diese Woche: 10 % auf Toner"],body:[["Hallo Alex Becker,"],["diese Woche gibt es 10 % Rabatt auf alle Toner und Druckerpatronen."],["Das Angebot gilt bis Sonntag."],["Sie erhalten diesen Newsletter, weil Sie ihn abonniert haben, und können ihn jederzeit abbestellen."]],link:["Zu den Angeboten","https://www.buerowelt-schmidt.de/angebote"],why:"Bekannter Lieferant mit richtiger Domain, normales Angebot ohne Druck, Link auf die eigene Website, Abmeldehinweis."}),
+ ()=>({fn:"Personalabteilung",fa:["personal@muster-gmbh.de"],sub:["Lohnabrechnung März"],body:[["Hallo Alex,"],["deine Lohnabrechnung für März liegt im Personalportal."],["Du findest sie im Intranet unter „Mein Bereich“."]],why:"Interne Absenderadresse, kein Anhang und kein externer Link, Zugriff nur über das bekannte Intranet."}),
+ ()=>({fn:"Thomas Brandt",fa:["t.brandt@muster-gmbh.de"],sub:["Einladung: Projektbesprechung Do 10:00"],body:[["Hallo zusammen,"],["am Donnerstag um 10 Uhr besprechen wir im Raum 2.14 den Rollout der neuen Notebooks."],["Bitte bringt eure Aufwandsschätzungen mit."]],why:"Interner Absender, sachlicher Inhalt, passt zum Arbeitsalltag, keine Links, Anhänge oder Datenabfragen."})
+];
+const QZ=[
+ ["Du hast auf einen Phishing-Link geklickt und dein Passwort eingegeben. Was tust du zuerst?",["Sofort das Passwort ändern und die IT informieren","Abwarten, ob etwas passiert","Die Mail löschen und niemandem etwas sagen","Den PC ausschalten und nach Hause gehen"]],
+ ["Welche Maßnahme hilft dem Unternehmen am meisten gegen Phishing?",["Mitarbeitende schulen und Phishing-Angriffe zur Übung simulieren","Den Virenscanner deaktivieren, damit Mails schneller ankommen","Passwörter per E-Mail an alle verteilen","Alle E-Mails ausdrucken"]],
+ ["Was ist das Ziel eines Phishing-Angriffs?",["Zugangsdaten, Kontodaten oder Geld zu erbeuten","Das Postfach aufzuräumen","Die Internetverbindung zu beschleunigen","Werbung für echte Produkte zu machen"]],
+ ["Wie prüfst du, wohin ein Link wirklich führt?",["Mit der Maus über den Link fahren und die angezeigte Adresse prüfen","Den Link anklicken und schauen, was passiert","Dem angezeigten Linktext vertrauen","Den Absender per Antwort-Mail fragen"]],
+ ["Ein Anhang heißt „Rechnung.pdf.exe“. Was ist das?",["Ein ausführbares Programm, das sich als PDF tarnt","Ein normales PDF-Dokument","Ein Bild","Eine verschlüsselte Rechnung"]],
+ ["Was ist Spear-Phishing?",["Ein gezielter Angriff auf eine bestimmte Person mit persönlichen Infos","Phishing per Telefon","Massenhaft verschickte Spam-Werbung","Ein Virenscanner für E-Mails"]],
+ ["Was schützt ein Konto auch dann, wenn das Passwort gestohlen wurde?",["Zwei-Faktor-Authentifizierung","Ein längerer Benutzername","Ein Bildschirmschoner","Das Passwort auf einen Zettel schreiben"]],
+ ["Wie gehst du mit einer verdächtigen Mail um?",["Nicht antworten, nichts anklicken und sie an die IT melden","Den Absender um Erklärung bitten","Sie an alle Kollegen weiterleiten, als Warnung mit Link","Den Anhang öffnen, um sicherzugehen"]],
+ ["Der „Chef“ bittet per Mail um eine eilige, geheime Überweisung. Was tust du?",["Über einen bekannten Weg (Telefon, persönlich) beim Chef nachfragen","Sofort überweisen, er ist ja der Chef","Auf die Mail antworten und die Kontodaten bestätigen lassen","Die Überweisung halbieren"]],
+ ["Welche technische Maßnahme filtert Phishing-Mails schon vor dem Postfach?",["Ein guter Spamfilter am Mailserver","Ein größerer Bildschirm","Ein schnellerer Prozessor","Eine USV"]]
+];
+const AVC=["#2457c5","#7b3fb0","#b0533f","#2f7d6b","#9a6b12","#3f5f8a"];
+
+let G={mode:"idle",lives:3,score:0,streak:0,n:0,M:null,phase:"idle",t:0,tmax:0,last:0,qi:[]};
+let best=0;try{best=+localStorage.getItem("pon-best")||0}catch(e){}
+
+function newMail(){
+  if(G.n>0&&G.n%4==0&&G.qAt!==G.n){G.qAt=G.n;return quiz()}
+  const ph=Math.random()<.5,m=(ph?pick(P):pick(L))();m.ph=ph;
+  if(ph&&m.extra=="errors"){}
+  G.M=m;G.phase="decide";G.n++;
+  const segs=[];let id=0;const S=(t,c,cls="")=>{segs.push(c||null);return `<span class="seg ${cls}" data-i="${id++}" tabindex="-1">${t}</span>`};
+  const init=m.fn.split(/\s+/).map(w=>w[0]).join("").replace(/[^A-ZÄÖÜ]/g,"").slice(0,2)||"?";
+  const date=day();
+  let h=`<div class="hd"><p class="subj">${S(m.sub[0],m.sub[1])}</p><div class="from"><span class="av" style="background:${pick(AVC)}">${init}</span><div><div class="nm">${m.fn}</div><div class="ad">&lt;${S(m.fa[0],m.fa[1])}&gt;</div></div></div><div class="meta">An: a.becker@muster-gmbh.de · ${date}</div></div><div class="bd">`;
+  m.body.forEach(([t,c])=>{h+=`<p>${S(t,c)}</p>`});
+  if(m.link)h+=`<p>${S(`<span class="ml" data-href="${m.link[1]}" tabindex="0">${m.link[0]}</span>`,m.link[2])}</p>`;
+  if(m.att)h+=`<p>${S(`<span class="att">${m.att[0]}</span>`,m.att[1])}</p>`;
+  h+="</div>";$("mail").innerHTML=h;G.segs=segs;
+  G.clues=[...new Set(segs.filter(Boolean))];if(m.extra)G.clues.push(m.extra);
+  G.found=new Set();
+  $("mail").querySelectorAll(".ml").forEach(a=>{const show=()=>$("status").textContent="Linkziel: "+a.dataset.href;a.addEventListener("mouseenter",show);a.addEventListener("focus",show);a.addEventListener("click",e=>{if(G.phase=="decide"){e.stopPropagation();show()}})});
+  $("mail").querySelectorAll(".seg").forEach(s=>s.addEventListener("click",e=>{if(G.phase=="hunt"){e.stopPropagation();tapSeg(s)}}));
+  $("status").textContent="Fahre über einen Link oder tippe ihn an, um das echte Ziel zu sehen.";
+  const c=$("card");c.className="";c.style.transform="";c.style.opacity="";stamps(0);
+  $("acts").style.display="flex";$("hint").style.display="";$("huntBar").style.display="none";$("info").style.display="none";$("quiz").style.display="none";$("bNext").style.display="none";$("stage").style.display="";
+  G.tmax=G.mode=="rush"?Math.max(10,24-Math.floor(G.n/5)*2):0;G.t=G.tmax;bar();hud();
+}
+
+function decide(isPh){
+  if(G.phase!="decide")return;const m=G.M,right=isPh===m.ph;G.phase="wait";
+  const c=$("card");c.classList.add("fly");c.style.transform=`translateX(${isPh?-40:40}px) rotate(${isPh?-3:3}deg)`;stamps(isPh?-1:1,true);
+  if(right){G.streak++;const p=20*combo()+(G.mode=="rush"?Math.round(G.t):0);G.score+=p;pop("+"+p)}else{G.streak=0;if(G.mode=="rush")loseLife()}
+  hud();$("acts").style.display="none";$("hint").style.display="none";
+  setTimeout(()=>{c.classList.remove("fly");c.style.transform="";
+    if(G.lives<=0)return;
+    if(m.ph){G.phase="hunt";c.classList.add("hunt");$("stP").style.opacity=.12;$("huntBar").style.display="flex";
+      $("huntT").innerHTML=`${right?"Richtig, das ist Phishing!":"<span style='color:var(--red);font-weight:700'>Das war Phishing!</span>"} <b>Markiere jetzt alle Warnzeichen</b> (Absender, Betreff, Sätze, Link, Anhang).`;
+      $("bDone").focus({preventScroll:true})}
+    else{info(right?`<h3 style="color:var(--blue)">Richtig, die Mail ist echt.</h3>`:`<h3 style="color:var(--red)">Falscher Alarm, die Mail ist echt.</h3>`,m.why)}
+  },right?380:650);
+}
+function tapSeg(s){const i=+s.dataset.i,c=G.segs[i];if(s.classList.contains("found")||s.classList.contains("wrong"))return;
+  if(c){s.classList.add("found");G.found.add(c);s.insertAdjacentHTML("beforeend",`<span class="tagc">${SH[c]}</span>`);G.score+=10*combo();pop("+"+10*combo())}
+  else{s.classList.add("wrong");G.score=Math.max(0,G.score-5);pop("−5")}hud()}
+function endHunt(){if(G.phase!="hunt")return;G.phase="wait";$("card").classList.remove("hunt");$("huntBar").style.display="none";
+  $("mail").querySelectorAll(".seg").forEach(s=>{const c=G.segs[+s.dataset.i];if(c&&!s.classList.contains("found")){s.classList.add("missed");s.insertAdjacentHTML("beforeend",`<span class="tagc m">${SH[c]}</span>`)}});
+  const segClues=new Set(G.segs.filter(Boolean));const all=G.clues;const got=[...segClues].filter(c=>G.found.has(c)).length;
+  const perfect=got===segClues.size;if(perfect){const b=25;G.score+=b;pop("Alle gefunden! +"+b)}
+  info(`<h3>${got} von ${segClues.size} Warnzeichen gefunden</h3>`,"",all);hud()}
+function info(head,text,clues){const el=$("info");el.style.display="block";
+  el.innerHTML=head+(text?`<p style="margin:0">${text}</p>`:"")+(clues?`<ul>${clues.map(c=>`<li>${CL[c]}${c=="errors"?" (z. B. „Ihre Konto“, „von ein neues“)":""}</li>`).join("")}</ul>`:"");
+  next()}
+function next(){if(G.mode=="rush"){setTimeout(()=>{if(G.mode=="rush"&&G.lives>0)newMail()},G.M&&G.M.ph?3200:2400)}else{$("bNext").style.display="inline-block";$("bNext").focus({preventScroll:true})}}
+
+function quiz(){G.phase="quiz";if(!G.qi.length)G.qi=shuf([...QZ.keys()]);const [q,opts]=QZ[G.qi.pop()];
+  $("stage").style.display="none";$("acts").style.display="none";$("hint").style.display="none";$("info").style.display="none";$("huntBar").style.display="none";$("bNext").style.display="none";
+  const el=$("quiz");el.style.display="block";const o=shuf(opts.map((t,i)=>[t,i==0]));
+  el.innerHTML=`<p style="margin:0 0 6px;color:var(--mute);font-size:14px">Zwischenfrage: Was tun?</p><h3>${q}</h3><div class="opts">${o.map(([t,ok])=>`<button data-ok="${ok?1:0}">${t}</button>`).join("")}</div>`;
+  G.tmax=0;bar();
+  el.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{if(G.phase!="quiz")return;G.phase="wait";const ok=b.dataset.ok=="1";
+    b.classList.add(ok?"ok":"no");if(!ok)el.querySelector('[data-ok="1"]').classList.add("ok");
+    if(ok){G.streak++;const p=15*combo();G.score+=p;pop("+"+p)}else{G.streak=0;if(G.mode=="rush")loseLife()}hud();
+    if(G.lives<=0)return;
+    if(G.mode=="rush")setTimeout(()=>{if(G.mode=="rush")newMail()},1800);else{$("bNext").style.display="inline-block";$("bNext").focus()}}));
+  el.querySelector("button").focus()}
+
+function loseLife(){G.lives--;hud();if(G.lives<=0){G.phase="over";setTimeout(gameOver,1500)}}
+function stamps(dir,full){$("stP").style.opacity=dir<0?(full?1:Math.min(1,-dir)):0;$("stE").style.opacity=dir>0?(full?1:Math.min(1,dir)):0}
+function bar(){const i=$("tfill");const r=G.tmax?G.t/G.tmax:1;i.style.width=r*100+"%";i.classList.toggle("low",!!G.tmax&&r<.3)}
+const combo=()=>Math.min(5,1+Math.floor(G.streak/3));
+function pop(t){const p=$("pop");p.textContent=t;p.classList.remove("go");void p.offsetWidth;p.classList.add("go")}
+function hud(){$("vLives").textContent=G.mode=="train"?"∞":"♥".repeat(Math.max(0,G.lives))+"♡".repeat(Math.max(0,3-G.lives));$("vScore").textContent=G.score;$("vCombo").textContent="×"+combo();$("vMail").textContent=G.n}
+
+function loop(ts){const dt=Math.min(.1,(ts-(G.last||ts))/1000);G.last=ts;
+  if(G.mode=="rush"&&G.phase=="decide"&&G.tmax){G.t-=dt;if(G.t<=0){G.t=0;G.phase="wait";G.streak=0;loseLife();
+    if(G.lives>0){$("acts").style.display="none";info(`<h3 style="color:var(--red)">Zu langsam!</h3>`,G.M.ph?"Das war Phishing. Die Warnzeichen:":"Die Mail war echt. "+G.M.why,G.M.ph?G.clues:null)}}bar()}
+  requestAnimationFrame(loop)}
+
+// swipe
+{const c=$("card");let sx=null,dx=0;
+ c.addEventListener("pointerdown",e=>{if(G.phase!="decide"||e.target.closest(".ml"))return;sx=e.clientX;dx=0;c.setPointerCapture(e.pointerId)});
+ c.addEventListener("pointermove",e=>{if(sx===null)return;dx=e.clientX-sx;c.style.transform=`translateX(${dx}px) rotate(${dx/22}deg)`;stamps(dx/120)});
+ const up=()=>{if(sx===null)return;sx=null;if(Math.abs(dx)>110)decide(dx<0);else{c.style.transform="";stamps(0)}};
+ c.addEventListener("pointerup",up);c.addEventListener("pointercancel",up);}
+document.addEventListener("keydown",e=>{if(G.phase=="decide"&&!e.target.closest("input")){if(e.key=="ArrowLeft"){e.preventDefault();decide(true)}if(e.key=="ArrowRight"){e.preventDefault();decide(false)}}});
+
+function startRush(){G.mode="rush";G.lives=3;G.score=0;G.streak=0;G.n=0;G.qAt=-1;G.phase="idle";hideOver();newMail()}
+function startTrain(){G.mode="train";G.lives=3;G.score=0;G.streak=0;G.n=0;G.qAt=-1;G.phase="idle";hideOver();newMail()}
+function gameOver(){G.mode="over";const nb=G.score>best;if(nb){best=G.score;try{localStorage.setItem("pon-best",best)}catch(e){}}
+  const r=G.score>=1200?"Security-Spürnase":G.score>=600?"Phishing-Jäger":G.score>=250?"Aufmerksame Kollegin, aufmerksamer Kollege":"Klickt noch zu schnell";
+  showOver(`<h2>Postfach geschlossen</h2><div class="big">${G.score}</div><p>Punkte, ${G.n} Mails geprüft.${nb?" Neuer Rekord!":` Rekord: ${best}`}</p><p>Rang: <b>${r}</b></p><div class="btns"><button id="oRush">Nochmal</button><button class="ghost" id="oMenu">Menü</button></div>`)}
+function menu(){G.mode="idle";G.phase="idle";showOver(`<h2>Echt oder Falle?</h2><p>Du bist Alex Becker bei der Muster GmbH. Prüfe jede Mail: nach links wischen für <b style="color:var(--red)">Phishing</b>, nach rechts für <b style="color:var(--blue)">echt</b>. Bei Phishing markierst du danach die Warnzeichen, so wie sie in der Prüfung abgefragt werden. Alle vier Mails kommt eine Frage zum richtigen Verhalten.</p>
+  <p><b>Rush:</b> 3 Leben. Eine falsche Entscheidung, eine falsche Antwort oder zu langsam kostet eins.${best?` Rekord: <b>${best}</b>`:""}</p>
+  <div class="btns"><button id="oRush">Rush starten</button><button class="ghost" id="oTrain">Training ohne Uhr</button></div>
+  <p style="margin:14px 0 0;font-size:13px;color:var(--mute)">Alle Firmen, Personen und Adressen sind erfunden.</p>`)}
+function showOver(h){$("overIn").innerHTML=h;$("over").style.display="flex";
+  $("oRush")?.addEventListener("click",startRush);$("oMenu")?.addEventListener("click",menu);$("oTrain")?.addEventListener("click",startTrain);$("overIn").querySelector("button")?.focus()}
+function hideOver(){$("over").style.display="none"}
+$("bP").addEventListener("click",()=>decide(true));$("bE").addEventListener("click",()=>decide(false));
+$("bDone").addEventListener("click",endHunt);$("bNext").addEventListener("click",newMail);$("bMenu").addEventListener("click",menu);
+window.__pon={G,P,L,QZ};
+G.M=L[0]();G.n=0;hud();menu();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

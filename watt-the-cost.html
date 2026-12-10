@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watt the Cost?</title>
+<meta name="claude:search" content="Ein Rechen-Lernspiel für die IT-Abschlussprüfung Teil 1. Man löst Schnellrechenaufgaben wie Energiekosten, Netzteil-Wirkungsgrad, Amortisation, Steckdosenlast, Umsatzsteuer, Rechnungssummen, Kosten je Minute, Datenmengen in MiB, Übertragungszeiten und Ratentilgung. Ein Stromzähler mit drehender Scheibe zählt die Punkte, mit Nebenrechnungs-Feld, Rush-Modus gegen die Uhr und Training mit Lösungsweg.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quick quiz-show calculation drill, exact numbers, short worked solutions
+   IDEA: a household electricity meter (Ferraris meter) that counts your points instead of kWh
+   PICTURE: the meter itself, black housing, white face, digit counter with red last digit, spinning disc
+   COLOUR and TYPE: warm grey ground, black housing, white panels, signal red, label yellow; Barlow Condensed + Inter
+   LAYOUT: stats strip, question card with answer + scratch calculator left, meter right; meter above on phones */
+:root{color-scheme:light dark;--bg:light-dark(#e9e8e3,#141414);--panel:light-dark(#fff,#1f1f1f);--ink:light-dark(#151515,#eeede8);--mute:light-dark(#62605a,#a7a59e);--line:light-dark(#d4d2cb,#333);--red:#d7261e;--yel:#ffcc00;--soft:light-dark(#f4f3ef,#272727)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,30px) max(4vw,14px)}
+header{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:end;justify-content:space-between}
+h1{font:700 clamp(36px,6vw,56px)/1 "Barlow Condensed",sans-serif;margin:0;text-transform:none}
+h1 span{background:var(--yel);color:#151515;padding:0 8px;border-radius:4px}
+.stats{display:flex;gap:22px;flex-wrap:wrap;align-items:end}
+.stat b{display:block;font:700 30px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat small{font-size:13px;color:var(--mute)}
+.stat.low b{color:var(--red)}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:6px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;white-space:nowrap}
+button.ghost{background:transparent;color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;margin-top:20px;align-items:start}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}#meterBox{order:-1;max-width:360px;margin:0 auto;width:100%}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:clamp(16px,2.5vw,26px)}
+#tag{display:inline-block;font:600 13px Inter;background:var(--yel);color:#151515;padding:3px 10px;border-radius:4px}
+#q{font:500 clamp(18px,2.2vw,22px)/1.45 Inter,sans-serif;margin:12px 0 6px}
+#q b{font-weight:700;white-space:nowrap}
+#ask{font-weight:700;margin:6px 0 16px}
+.ans{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ans input{font:700 22px "Barlow Condensed",sans-serif;width:200px;min-height:50px;padding:0 12px;border:2px solid var(--ink);border-radius:6px;background:var(--soft);color:var(--ink)}
+.ans input.bad{border-color:var(--red);animation:shake .3s}
+#unit{font:600 20px "Barlow Condensed";color:var(--mute)}
+@keyframes shake{25%{translate:-5px 0}75%{translate:5px 0}}
+#fb{margin-top:16px;min-height:28px}
+#fb .ok{color:var(--ink);font-weight:700}
+#fb .no{color:var(--red);font-weight:700}
+#steps{margin:10px 0 0;padding:12px 16px 12px 34px;background:var(--soft);border-radius:8px;display:none}
+#steps li{margin:3px 0;font-variant-numeric:tabular-nums}
+#acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.calc{margin-top:18px;border-top:1px dashed var(--line);padding-top:14px}
+.calc label{font-size:14px;color:var(--mute);display:block;margin-bottom:6px}
+.calc .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.calc input{font:500 16px Inter;min-height:44px;flex:1 1 220px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
+#cres{font:700 22px "Barlow Condensed";min-width:110px;font-variant-numeric:tabular-nums}
+#meterBox svg{width:100%;height:auto;display:block;filter:drop-shadow(0 12px 18px #0004)}
+#meterBox p{font-size:13px;color:var(--mute);text-align:center;margin:8px 0 0}
+#over{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+#over .card{max-width:560px;box-shadow:0 10px 0 var(--ink)}
+#over h2{font:700 36px/1.05 "Barlow Condensed";margin:0 0 10px}
+#over p{margin:0 0 14px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.big{font:700 54px/1 "Barlow Condensed"}
+#pop{position:fixed;left:50%;top:20%;transform:translateX(-50%);font:700 28px "Barlow Condensed";pointer-events:none;opacity:0;z-index:11}
+#pop.go{animation:pop .9s}
+@keyframes pop{0%{opacity:0;translate:0 10px}20%{opacity:1}100%{opacity:0;translate:0 -30px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<a href="index.html" style="display:inline-block;margin:10px 0 0 max(4vw,14px);padding:6px 0;font:600 14px system-ui,sans-serif;color:inherit;opacity:.75">← Alle Spiele</a>
+<div class="wrap">
+<header>
+  <h1>Watt the <span>Cost?</span></h1>
+  <div class="stats">
+    <div class="stat" id="stT"><b id="vTime">–</b><small>Zeit</small></div>
+    <div class="stat"><b id="vCombo">×1</b><small>Combo</small></div>
+    <div class="stat"><b id="vLevel">1</b><small>Level</small></div>
+    <button class="ghost" id="bMenu">Menü</button>
+  </div>
+</header>
+<main>
+  <section class="card" aria-live="polite">
+    <span id="tag">Bereit</span>
+    <p id="q">Wähle einen Modus.</p>
+    <p id="ask"></p>
+    <form class="ans" id="form"><input id="inp" inputmode="decimal" autocomplete="off" aria-label="Antwort"><span id="unit"></span><button>Prüfen</button></form>
+    <div id="fb"></div>
+    <ol id="steps"></ol>
+    <div id="acts"><button class="ghost" id="bSkip" type="button">Überspringen</button><button class="ghost" id="bSol" type="button">Lösungsweg</button><button id="bNext" type="button" style="display:none">Nächste Aufgabe</button></div>
+    <div class="calc"><label for="cin">Nebenrechnung (z. B. 180*78,94/1000*0,3)</label>
+      <div class="row"><input id="cin" autocomplete="off" inputmode="decimal"><span id="cres">–</span><button class="ghost" id="cuse" type="button">Übernehmen</button></div></div>
+  </section>
+  <div id="meterBox">
+    <svg viewBox="0 0 320 400" role="img" aria-label="Stromzähler mit Punktestand">
+      <rect x="10" y="10" width="300" height="380" rx="22" fill="#1b1b1b"/>
+      <rect x="10" y="10" width="300" height="380" rx="22" fill="none" stroke="#3a3a3a" stroke-width="3"/>
+      <rect x="34" y="34" width="252" height="290" rx="10" fill="#fbfbf8"/>
+      <text x="160" y="66" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="22" fill="#151515">PUNKTE-ZÄHLER</text>
+      <text x="160" y="86" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="#62605a">230 V  50 Hz  10(60) A</text>
+      <g id="digits"></g>
+      <text x="244" y="150" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="16" fill="#151515">Pkt</text>
+      <rect x="62" y="190" width="196" height="30" rx="4" fill="#151515"/>
+      <clipPath id="cl"><rect x="66" y="194" width="188" height="22" rx="3"/></clipPath>
+      <g clip-path="url(#cl)"><rect x="66" y="194" width="188" height="22" fill="#b9b6ad"/><rect x="66" y="194" width="188" height="22" fill="url(#shade)"/><rect id="mark" x="66" y="194" width="18" height="22" fill="#d7261e"/></g>
+      <defs><linearGradient id="shade" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient></defs>
+      <text x="160" y="246" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="#62605a" id="rpm">Scheibe dreht mit der Combo</text>
+      <rect x="62" y="262" width="196" height="44" rx="4" fill="#ffcc00"/>
+      <text x="160" y="290" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="20" fill="#151515" id="plate">Bereit</text>
+      <circle cx="60" cy="356" r="7" fill="#3a3a3a"/><circle cx="260" cy="356" r="7" fill="#3a3a3a"/>
+      <rect x="120" y="346" width="80" height="22" rx="4" fill="#2a2a2a"/>
+    </svg>
+    <p>Der Zähler zeigt deine Punkte. Je höher die Combo, desto schneller dreht die Scheibe.</p>
+  </div>
+</main>
+</div>
+<div id="over"><div class="card" id="overIn"></div></div>
+<div id="pop"></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const r2=x=>Math.round(x*100)/100;
+const f=(x,d=2)=>x.toLocaleString("de-DE",{minimumFractionDigits:d,maximumFractionDigits:d});
+const fi=x=>x.toLocaleString("de-DE",{maximumFractionDigits:2});
+// generators: {tag,q,ask,unit,a,tol,steps,pts}
+const T={
+ energy:()=>{const P=rnd(4,30)*10,h=rnd(6,10),d=pick([20,21,22]),ct=pick([28,30,32,35,40]),wh=P*h*d,kwh=wh/1000,e=kwh*ct/100;
+  return{tag:"Energiekosten",pts:15,q:`Ein Arbeitsplatz-PC nimmt im Betrieb <b>${P} W</b> auf. Er läuft <b>${h} Stunden</b> am Tag an <b>${d} Arbeitstagen</b> im Monat. Eine kWh kostet <b>${ct} Cent</b>.`,ask:"Wie hoch sind die Energiekosten pro Monat?",unit:"EUR",a:r2(e),tol:.011,
+  steps:[`Betriebsstunden: ${h} h × ${d} Tage = ${h*d} h`,`Energie: ${P} W × ${h*d} h = ${fi(wh)} Wh = ${fi(kwh)} kWh`,`Kosten: ${fi(kwh)} kWh × ${f(ct/100)} EUR = <b>${f(e)} EUR</b>`]}},
+ psu:()=>{const P=rnd(6,30)*10,eff=pick([80,82,85,87,88,90,92]),pin=P/(eff/100);
+  if(Math.random()<.5)return{tag:"Wirkungsgrad",pts:15,q:`Die Komponenten eines PCs benötigen zusammen <b>${P} W</b>. Das Netzteil hat bei dieser Last einen Wirkungsgrad von <b>${eff} %</b>.`,ask:"Welche Leistung nimmt das Netzteil aus dem Stromnetz auf?",unit:"W",a:r2(pin),tol:.011,
+   steps:[`Aufgenommene Leistung = abgegebene Leistung ÷ Wirkungsgrad`,`${P} W ÷ ${f(eff/100)} = <b>${f(pin)} W</b>`]};
+  return{tag:"Verlustleistung",pts:18,q:`Ein Netzteil gibt <b>${P} W</b> an die Komponenten ab, sein Wirkungsgrad liegt bei <b>${eff} %</b>.`,ask:"Wie groß ist die Verlustleistung (Wärme) des Netzteils?",unit:"W",a:r2(pin-P),tol:.011,
+   steps:[`Aufnahme: ${P} W ÷ ${f(eff/100)} = ${f(pin)} W`,`Verlust: ${f(pin)} W − ${P} W = <b>${f(pin-P)} W</b>`]}},
+ payback:()=>{const diff=pick([60,80,100,120,150,200]),P1=rnd(10,30)*10,dP=rnd(2,8)*10,P2=P1-dP,h=rnd(8,10),d=20,ct=pick([30,32,35,40]);
+  const save=dP*h*d/1000*ct/100,m=Math.ceil(diff/save-1e-9);
+  return{tag:"Amortisation",pts:22,q:`Ein sparsamer PC kostet <b>${diff} EUR</b> mehr als das Standardmodell. Er nimmt <b>${P2} W</b> statt <b>${P1} W</b> auf. Beide laufen <b>${h} h</b> am Tag an <b>${d} Tagen</b> im Monat, die kWh kostet <b>${ct} Cent</b>.`,ask:"Nach wie vielen vollen Monaten hat sich der Mehrpreis amortisiert?",unit:"Monate",a:m,tol:0,
+  steps:[`Einsparung: ${dP} W × ${h} h × ${d} Tage = ${fi(dP*h*d/1000)} kWh pro Monat`,`× ${f(ct/100)} EUR = ${f(save,4)} EUR pro Monat`,`${diff} EUR ÷ ${f(save,4)} EUR = ${f(diff/save)} → aufrunden: <b>${m} Monate</b>`]}},
+ plug:()=>{const A=pick([10,16]),cap=A*230,n=rnd(2,4),pc=rnd(12,25)*10,dr=rnd(4,12)*100,ex=pick([[0,""],[rnd(10,20)*100,"Heizlüfter"],[rnd(8,12)*100,"Kaffeemaschine"]]),sum=n*pc+dr+ex[0];
+  const list=`<b>${n} PCs à ${pc} W</b>, ein <b>Laserdrucker mit ${dr} W</b>${ex[0]?` und eine <b>${ex[1]} mit ${ex[0]} W</b>`:""}`;
+  if(sum>cap)return{tag:"Steckdosenlast",pts:18,q:`An einer Mehrfachsteckdose (<b>${A} A, 230 V</b>) hängen ${list}.`,ask:"Um wie viel Watt ist die Steckdose überlastet?",unit:"W",a:sum-cap,tol:0,
+   steps:[`Maximal: ${A} A × 230 V = ${fi(cap)} W`,`Last: ${n} × ${pc} W + ${dr} W${ex[0]?` + ${ex[0]} W`:""} = ${fi(sum)} W`,`Überlast: ${fi(sum)} W − ${fi(cap)} W = <b>${fi(sum-cap)} W</b>`]};
+  const z=pick([60,90,120,180]),k=Math.floor((cap-sum)/z);
+  return{tag:"Steckdosenlast",pts:18,q:`An einer Mehrfachsteckdose (<b>${A} A, 230 V</b>) hängen ${list}.`,ask:`Wie viele Monitore à ${z} W dürfen höchstens noch angeschlossen werden?`,unit:"Stück",a:k,tol:0,
+   steps:[`Maximal: ${A} A × 230 V = ${fi(cap)} W`,`Last: ${fi(sum)} W, frei: ${fi(cap-sum)} W`,`${fi(cap-sum)} W ÷ ${z} W = ${f((cap-sum)/z)} → abrunden: <b>${k}</b>`]}},
+ vat:()=>{const v=rnd(4900,250000)/100,mode=rnd(0,2);
+  if(mode==0)return{tag:"Umsatzsteuer",pts:10,q:`Ein Switch kostet <b>${f(v)} EUR netto</b>.`,ask:"Wie hoch ist der Bruttopreis (19 % USt.)?",unit:"EUR",a:r2(v*1.19),tol:.011,steps:[`${f(v)} EUR × 1,19 = <b>${f(v*1.19)} EUR</b>`]};
+  if(mode==1)return{tag:"Umsatzsteuer",pts:14,q:`Ein Notebook kostet <b>${f(v)} EUR brutto</b>.`,ask:"Wie hoch ist der Nettopreis?",unit:"EUR",a:r2(v/1.19),tol:.011,steps:[`${f(v)} EUR ÷ 1,19 = <b>${f(v/1.19)} EUR</b>`]};
+  return{tag:"Umsatzsteuer",pts:14,q:`Eine Rechnung beträgt <b>${f(v)} EUR brutto</b> (19 % USt.).`,ask:"Wie viel Umsatzsteuer ist darin enthalten?",unit:"EUR",a:r2(v-v/1.19),tol:.011,steps:[`Netto: ${f(v)} ÷ 1,19 = ${f(v/1.19)} EUR`,`USt.: ${f(v)} − ${f(v/1.19)} = <b>${f(v-v/1.19)} EUR</b>`]}},
+ invoice:()=>{const items=[["Notebook",rnd(45,120)*10+9],["Dockingstation",rnd(149,249)],["Monitor",rnd(139,349)],["Maus",rnd(19,39)],["Headset",rnd(39,99)],["Software-Lizenz",rnd(49,129)]].sort(()=>Math.random()-.5).slice(0,3).map(([n,p])=>[n,p,rnd(2,20)]);
+  const net=items.reduce((s,[,p,q])=>s+p*q,0),g=net*1.19;
+  return{tag:"Rechnung",pts:20,q:`Bestellt werden ${items.map(([n,p,q])=>`<b>${q} × ${n} à ${f(p)} EUR</b>`).join(", ")} (alle Preise netto).`,ask:"Wie hoch ist der Rechnungsbetrag brutto (19 % USt.)?",unit:"EUR",a:r2(g),tol:.011,
+  steps:[...items.map(([n,p,q])=>`${q} × ${f(p)} EUR = ${f(p*q)} EUR`),`Netto: ${f(net)} EUR`,`Brutto: ${f(net)} × 1,19 = <b>${f(g)} EUR</b>`]}},
+ mfp:()=>{const pr=rnd(15,36)*96,mo=pick([36,48]),c=pick([500,800,1000]),cc=pick([.07,.08,.09]),s=pick([1500,2000,3000]),sc=pick([.01,.02,.05]),fee=pick([10,15,25]),k=pr/mo+c*cc+s*sc+fee;
+  return{tag:"Kosten je Monat",pts:22,q:`Ein Multifunktionsgerät kostet <b>${f(pr)} EUR</b> und wird über <b>${mo} Monate</b> genutzt. Pro Monat werden <b>${c} Farbseiten à ${f(cc)} EUR</b> und <b>${s} S/W-Seiten à ${f(sc)} EUR</b> gedruckt, dazu kommt eine Wartungspauschale von <b>${fee} EUR</b> im Monat.`,ask:"Wie hoch sind die Kosten pro Monat?",unit:"EUR",a:r2(k),tol:.011,
+  steps:[`Gerät: ${f(pr)} ÷ ${mo} = ${f(pr/mo)} EUR`,`Farbe: ${c} × ${f(cc)} = ${f(c*cc)} EUR, S/W: ${s} × ${f(sc)} = ${f(s*sc)} EUR`,`Summe mit Wartung: <b>${f(k)} EUR</b>`]}},
+ hotline:()=>{const fee=pick([12,15,20,25]),d=pick([10,20,22]),m=rnd(10,40)*10,r=pick([.5,.75,1,1.5]),tot=fee*d+m*r;
+  return{tag:"Minutensatz",pts:20,q:`Eine Service-Hotline kostet eine Bereitschaftspauschale von <b>${fee} EUR pro Tag</b> an <b>${d} Tagen</b>. Dazu kommen <b>${m} Gesprächsminuten à ${f(r)} EUR</b>.`,ask:"Was kostet eine Gesprächsminute im Durchschnitt?",unit:"EUR",a:r2(tot/m),tol:.011,
+  steps:[`Bereitschaft: ${fee} × ${d} = ${f(fee*d)} EUR`,`Gespräche: ${m} × ${f(r)} = ${f(m*r)} EUR`,`Gesamt ${f(tot)} EUR ÷ ${m} min = <b>${f(tot/m)} EUR</b>`]}},
+ data:()=>{const [w,h]=pick([[1920,1080],[2560,1440],[3840,2160],[4000,3000],[6000,4000]]),b=pick([8,16,24,32]),by=w*h*b/8,mib=by/1048576;
+  if(Math.random()<.5)return{tag:"Datenmenge",pts:18,q:`Ein Scan hat <b>${w} × ${h} Pixel</b> bei einer Farbtiefe von <b>${b} Bit</b>, unkomprimiert.`,ask:"Wie groß ist die Datei in MiB?",unit:"MiB",a:r2(mib),tol:.011,
+   steps:[`Bit: ${fi(w)} × ${fi(h)} × ${b} = ${fi(w*h*b)} Bit`,`÷ 8 = ${fi(by)} Byte`,`÷ 1024 ÷ 1024 = <b>${f(mib)} MiB</b>`]};
+  const n=pick([500,1000,2000,5000]),gib=mib*n/1024;
+  return{tag:"Datenmenge",pts:22,q:`Pro Tag werden <b>${n} Bilder</b> mit <b>${w} × ${h} Pixel</b> und <b>${b} Bit</b> Farbtiefe unkomprimiert gespeichert.`,ask:"Wie viel Speicher wird pro Tag in GiB benötigt?",unit:"GiB",a:r2(gib),tol:.011,
+   steps:[`Ein Bild: ${fi(w)} × ${fi(h)} × ${b} ÷ 8 = ${fi(by)} Byte = ${f(mib)} MiB`,`× ${n} = ${f(mib*n)} MiB`,`÷ 1024 = <b>${f(gib)} GiB</b>`]}},
+ transfer:()=>{const mb=pick([250,500,700,1200,4700,8500]),r=pick([16,50,100,250,1000]),s=mb*8/r;
+  return{tag:"Übertragungszeit",pts:15,q:`Eine Datei mit <b>${fi(mb)} MB</b> wird über eine Leitung mit <b>${r} Mbit/s</b> übertragen (ohne Overhead).`,ask:"Wie viele Sekunden dauert die Übertragung?",unit:"s",a:r2(s),tol:.011,
+  steps:[`${fi(mb)} MB × 8 = ${fi(mb*8)} Mbit`,`${fi(mb*8)} Mbit ÷ ${r} Mbit/s = <b>${f(s)} s</b>`]}},
+ loan:()=>{const L=pick([6000,9000,12000,15000,24000]),n=pick([3,4,5,6]),i=pick([4,5,6,8]),k=rnd(1,n),til=L/n,rest=L-(k-1)*til,z=rest*i/100;
+  const all=Math.random()<.5;
+  return{tag:"Ratentilgung",pts:22,q:`Für neue Hardware wird ein Darlehen über <b>${fi(L)} EUR</b> aufgenommen. Es wird in <b>${n} gleichen jährlichen Tilgungsraten</b> zurückgezahlt, der Zins beträgt <b>${i} %</b> auf die Restschuld.`,ask:all?`Wie hoch ist die Gesamtzahlung (Tilgung + Zinsen) im ${k}. Jahr?`:`Wie viel Zinsen fallen im ${k}. Jahr an?`,unit:"EUR",a:r2(all?til+z:z),tol:.011,
+  steps:[`Tilgung pro Jahr: ${fi(L)} ÷ ${n} = ${f(til)} EUR`,`Restschuld zu Beginn von Jahr ${k}: ${f(rest)} EUR`,`Zinsen: ${f(rest)} × ${i} % = ${f(z)} EUR`,...(all?[`Zahlung: ${f(til)} + ${f(z)} = <b>${f(til+z)} EUR</b>`]:[`→ <b>${f(z)} EUR</b>`])]}}
+};
+const POOL={1:["energy","psu","vat","plug","transfer"],2:["energy","psu","vat","plug","transfer","payback","invoice","data"],3:Object.keys(T)};
+const poolFor=l=>POOL[Math.min(3,l)];
+
+function parse(s,ans){s=s.replace(/\s|€|eur/gi,"");if(!s)return NaN;
+  if(s.includes(",")&&s.includes("."))s=s.replace(/\./g,"").replace(",",".");
+  else if(s.includes(","))s=s.replace(",",".");
+  else if(/^\d{1,3}(\.\d{3})+$/.test(s)&&Math.abs(ans)>=1000)s=s.replace(/\./g,"");
+  return parseFloat(s)}
+
+let G={mode:"idle",score:0,streak:0,level:1,time:0,Q:null,tries:0,solved:0,done:false,last:0,pos:0};
+let best=0;try{best=+localStorage.getItem("wtc-best")||0}catch(e){}
+
+function newQ(){const k=pick(poolFor(G.mode=="train"?G.tl:G.level).filter(x=>x!==G.lastK));G.lastK=k;G.Q=T[k]();G.tries=0;G.done=false;
+  const Q=G.Q;$("tag").textContent=Q.tag;$("q").innerHTML=Q.q;$("ask").textContent=Q.ask;$("unit").textContent=Q.unit;
+  $("inp").value="";$("inp").classList.remove("bad");$("fb").innerHTML="";$("steps").style.display="none";$("steps").innerHTML=Q.steps.map(s=>`<li>${s}</li>`).join("");
+  $("bNext").style.display="none";$("bSkip").style.display="";$("bSol").style.display=G.mode=="train"?"":"none";$("cin").value="";$("cres").textContent="–";$("inp").focus({preventScroll:true})}
+
+function check(){if(G.done||G.mode=="idle"||G.mode=="over")return;const Q=G.Q,v=parse($("inp").value,Q.a);if(isNaN(v))return;
+  if(Math.abs(v-Q.a)<=Q.tol+1e-9){G.streak++;const p=Q.pts*combo()+(G.tries==0?5:0);G.score+=p;G.solved++;pop("+"+p);
+    $("fb").innerHTML=`<span class="ok">Richtig: ${fi(Q.a)} ${Q.unit}</span>`;
+    if(G.mode=="rush"){G.time+=12;if(G.solved%4==0){G.level++;pop("Level "+G.level)}}
+    endQ(true)}
+  else{G.tries++;G.streak=0;const i=$("inp");i.classList.remove("bad");void i.offsetWidth;i.classList.add("bad");
+    if(G.mode=="rush")G.time=Math.max(0,G.time-5);
+    const hint=Math.abs(v-Q.a*1000)<Q.a||Math.abs(v*1000-Q.a)<Q.a*.01?" Prüfe die Einheit (Faktor 1000?).":Math.abs(v-Q.a)<=Math.max(.05,Math.abs(Q.a)*.01)?" Fast: Achte aufs Runden.":"";
+    $("fb").innerHTML=`<span class="no">Leider falsch.</span>${hint}`;
+    if(G.tries>=2){$("fb").innerHTML+=` Lösung: <b>${fi(Q.a)} ${Q.unit}</b>`;endQ(false)}}
+  hud()}
+function endQ(ok){G.done=true;$("steps").style.display="block";$("bSkip").style.display="none";$("bSol").style.display="none";
+  if(G.mode=="rush")setTimeout(()=>{if(G.mode=="rush"&&G.done)newQ()},ok?2600:5000);else{$("bNext").style.display="";$("bNext").focus()}}
+
+function loop(ts){const dt=Math.min(.1,(ts-(G.last||ts))/1000);G.last=ts;
+  if(G.mode=="rush"){G.time-=dt;if(G.time<=0){G.time=0;gameOver()}hud(true)}
+  G.pos=(G.pos+dt*(G.mode=="rush"||G.mode=="train"?40+combo()*45:15))%206;$("mark").setAttribute("x",48+G.pos);
+  requestAnimationFrame(loop)}
+const combo=()=>Math.min(5,1+Math.floor(G.streak/3));
+function digits(){const s=String(Math.min(999999,G.score)).padStart(6,"0");
+  $("digits").innerHTML=[...s].map((c,i)=>`<rect x="${48+i*32}" y="112" width="28" height="48" rx="3" fill="${i==5?"#d7261e":"#151515"}"/><text x="${62+i*32}" y="149" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="34" fill="#fff">${c}</text>`).join("")}
+let lastS=-1;
+function hud(tick){$("vTime").textContent=G.mode=="rush"?Math.floor(G.time/60)+":"+String(Math.floor(G.time%60)).padStart(2,"0"):"∞";$("stT").classList.toggle("low",G.mode=="rush"&&G.time<30);
+  if(tick)return;$("vCombo").textContent="×"+combo();$("vLevel").textContent=G.mode=="train"?G.tl:G.level;if(G.score!==lastS){digits();lastS=G.score}
+  $("plate").textContent=G.mode=="rush"?`${G.solved} gelöst · Level ${G.level}`:G.mode=="train"?`Training · ${G.solved} gelöst`:"Bereit"}
+function pop(t){const p=$("pop");p.textContent=t;p.classList.remove("go");void p.offsetWidth;p.classList.add("go")}
+
+function startRush(){G.mode="rush";G.score=0;G.streak=0;G.level=1;G.time=180;G.solved=0;hideOver();hud();newQ()}
+function startTrain(l){G.mode="train";G.tl=l;G.score=0;G.streak=0;G.solved=0;hideOver();hud();newQ()}
+function gameOver(){G.mode="over";const nb=G.score>best;if(nb){best=G.score;try{localStorage.setItem("wtc-best",best)}catch(e){}}
+  const r=G.score>=900?"Kalkulations-Ass":G.score>=500?"Controlling-Talent":G.score>=200?"Solider Rechner":"Taschenrechner gesucht";
+  showOver(`<h2>Zähler abgelesen</h2><div class="big">${G.score} Pkt</div><p>${G.solved} Aufgaben gelöst, Level ${G.level}.${nb?" Neuer Rekord!":` Rekord: ${best}`}</p><p>Rang: <b>${r}</b></p><div class="btns"><button id="oRush">Nochmal</button><button class="ghost" id="oMenu">Menü</button></div>`)}
+function menu(){G.mode="idle";hud();showOver(`<h2>Rechnen wie in der AP1</h2><p>Energiekosten, Wirkungsgrad, Amortisation, Steckdosenlast, Umsatzsteuer, Rechnungen, Kosten je Monat, Minutensatz, Datenmengen, Übertragungszeit und Ratentilgung, mit Zahlen nach dem Muster der Prüfungen.</p>
+  <p><b>Rush:</b> 3 Minuten. Richtig gibt +12 s, falsch kostet 5 s, nach zwei Fehlversuchen kommt der Lösungsweg. Geldbeträge auf 2 Nachkommastellen, Komma oder Punkt geht beides.${best?` Rekord: <b>${best}</b>`:""}</p>
+  <div class="btns"><button id="oRush">Rush starten</button></div>
+  <p style="margin-top:16px"><b>Training</b> ohne Uhr, mit Lösungsweg auf Knopfdruck:</p>
+  <div class="btns"><button class="ghost" data-t="1">Grundlagen</button><button class="ghost" data-t="2">Mittel</button><button class="ghost" data-t="3">Alle Aufgabentypen</button></div>`)}
+function showOver(h){$("overIn").innerHTML=h;$("over").style.display="flex";
+  $("oRush")?.addEventListener("click",startRush);$("oMenu")?.addEventListener("click",menu);
+  $("overIn").querySelectorAll("[data-t]").forEach(b=>b.addEventListener("click",()=>startTrain(+b.dataset.t)));$("overIn").querySelector("button")?.focus()}
+function hideOver(){$("over").style.display="none"}
+
+$("form").addEventListener("submit",e=>{e.preventDefault();check()});
+$("bSkip").addEventListener("click",()=>{if(G.done||G.mode=="idle")return;G.streak=0;if(G.mode=="rush")G.time=Math.max(0,G.time-10);$("fb").innerHTML=`Übersprungen. Lösung: <b>${fi(G.Q.a)} ${G.Q.unit}</b>`;endQ(false);hud()});
+$("bSol").addEventListener("click",()=>{$("steps").style.display="block"});
+$("bNext").addEventListener("click",newQ);
+$("bMenu").addEventListener("click",menu);
+function evalExpr(src){const t=src.match(/\d+(\.\d+)?|\.\d+|[-+*/()]/g)||[];let i=0;
+  const prim=()=>{const k=t[i++];if(k=="-")return -prim();if(k=="+")return prim();if(k=="("){const v=add();if(t[i++]!=")")throw 0;return v}const n=parseFloat(k);if(isNaN(n))throw 0;return n};
+  const mul=()=>{let v=prim();while(t[i]=="*"||t[i]=="/"){const o=t[i++],r=prim();v=o=="*"?v*r:v/r}return v};
+  const add=()=>{let v=mul();while(t[i]=="+"||t[i]=="-"){const o=t[i++],r=mul();v=o=="+"?v+r:v-r}return v};
+  const v=add();if(i<t.length)throw 0;return v}
+const calc=()=>{const s=$("cin").value.replace(/,/g,".").replace(/×/g,"*").replace(/÷/g,"/").replace(/:/g,"/");
+  if(!/^[0-9+\-*/().\s]*$/.test(s)||!s.trim()){$("cres").textContent="–";return NaN}
+  try{const v=evalExpr(s);if(typeof v=="number"&&isFinite(v)){$("cres").textContent="= "+v.toLocaleString("de-DE",{maximumFractionDigits:4});return v}}catch(e){}
+  $("cres").textContent="–";return NaN};
+$("cin").addEventListener("input",calc);
+$("cin").addEventListener("keydown",e=>{if(e.key=="Enter"){e.preventDefault();$("cuse").click()}});
+$("cuse").addEventListener("click",()=>{const v=calc();if(!isNaN(v)){$("inp").value=v.toLocaleString("de-DE",{maximumFractionDigits:2,useGrouping:false});$("inp").focus()}});
+window.__wtc={T,parse,G};
+digits();hud();menu();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
