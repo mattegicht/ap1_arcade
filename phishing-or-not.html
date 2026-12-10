@@ -90,7 +90,7 @@ button:focus-visible,.seg:focus-visible,.ml:focus-visible{outline:3px solid var(
 </style>
 </head>
 <body>
-<a href="index.html" style="display:inline-block;margin:10px 0 0 max(4vw,14px);padding:6px 0;font:600 14px system-ui,sans-serif;color:inherit;opacity:.75">← Alle Spiele</a>
+<div id="arcade-bar" style="display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:8px max(4vw,14px) 0;font:600 14px system-ui,sans-serif"><a href="index.html" style="color:inherit;opacity:.75;padding:6px 0">← Alle Spiele</a><span id="arcade-account"></span></div>
 <div class="wrap">
 <header>
   <h1><span class="r">Phishing</span> or <span class="b">Not?</span></h1>
@@ -252,9 +252,9 @@ document.addEventListener("keydown",e=>{if(G.phase=="decide"&&!e.target.closest(
 
 function startRush(){G.mode="rush";G.lives=3;G.score=0;G.streak=0;G.n=0;G.qAt=-1;G.phase="idle";hideOver();newMail()}
 function startTrain(){G.mode="train";G.lives=3;G.score=0;G.streak=0;G.n=0;G.qAt=-1;G.phase="idle";hideOver();newMail()}
-function gameOver(){G.mode="over";const nb=G.score>best;if(nb){best=G.score;try{localStorage.setItem("pon-best",best)}catch(e){}}
+function gameOver(){setTimeout(()=>window.Arcade&&Arcade.gameOver("phishing-or-not",G.score),0);G.mode="over";const nb=G.score>best;if(nb){best=G.score;try{localStorage.setItem("pon-best",best)}catch(e){}}
   const r=G.score>=1200?"Security-Spürnase":G.score>=600?"Phishing-Jäger":G.score>=250?"Aufmerksame Kollegin, aufmerksamer Kollege":"Klickt noch zu schnell";
-  showOver(`<h2>Postfach geschlossen</h2><div class="big">${G.score}</div><p>Punkte, ${G.n} Mails geprüft.${nb?" Neuer Rekord!":` Rekord: ${best}`}</p><p>Rang: <b>${r}</b></p><div class="btns"><button id="oRush">Nochmal</button><button class="ghost" id="oMenu">Menü</button></div>`)}
+  showOver(`<h2>Postfach geschlossen</h2><div class="big">${G.score}</div><p>Punkte, ${G.n} Mails geprüft.${nb?" Neuer Rekord!":` Rekord: ${best}`}</p><p>Rang: <b>${r}</b></p><div id="lb"></div><div class="btns"><button id="oRush">Nochmal</button><button class="ghost" id="oMenu">Menü</button></div>`)}
 function menu(){G.mode="idle";G.phase="idle";showOver(`<h2>Echt oder Falle?</h2><p>Du bist Alex Becker bei der Muster GmbH. Prüfe jede Mail: nach links wischen für <b style="color:var(--red)">Phishing</b>, nach rechts für <b style="color:var(--blue)">echt</b>. Bei Phishing markierst du danach die Warnzeichen, so wie sie in der Prüfung abgefragt werden. Alle vier Mails kommt eine Frage zum richtigen Verhalten.</p>
   <p><b>Rush:</b> 3 Leben. Eine falsche Entscheidung, eine falsche Antwort oder zu langsam kostet eins.${best?` Rekord: <b>${best}</b>`:""}</p>
   <div class="btns"><button id="oRush">Rush starten</button><button class="ghost" id="oTrain">Training ohne Uhr</button></div>
@@ -268,5 +268,8 @@ window.__pon={G,P,L,QZ};
 G.M=L[0]();G.n=0;hud();menu();requestAnimationFrame(loop);
 }
 </script>
+<script src="shared/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="shared/arcade.js"></script>
 </body>
 </html>

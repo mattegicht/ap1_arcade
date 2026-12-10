@@ -84,7 +84,7 @@ th{color:var(--mute);font-weight:500}
 </style>
 </head>
 <body>
-<a href="index.html" style="display:inline-block;margin:10px 0 0 max(4vw,14px);padding:6px 0;font:600 14px system-ui,sans-serif;color:inherit;opacity:.75">← Alle Spiele</a>
+<div id="arcade-bar" style="display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:8px max(4vw,14px) 0;font:600 14px system-ui,sans-serif"><a href="index.html" style="color:inherit;opacity:.75;padding:6px 0">← Alle Spiele</a><span id="arcade-account"></span></div>
 <div class="wrap">
 <header>
   <h1>RAID <span>Stack</span></h1>
@@ -211,9 +211,9 @@ function hud(){$("vLives").textContent=G.mode=="train"?"∞":"♥".repeat(Math.m
 function reset(){G.units.forEach(u=>u.remove());G.units=[];G.score=0;G.streak=0;G.done=0;G.lives=3;dz()}
 function startRush(){reset();G.mode="rush";G.level=1;hideOver();hud();newRound()}
 function startTrain(l){reset();G.mode="train";G.tl=l;hideOver();hud();newRound()}
-function gameOver(){G.mode="over";const nb=G.score>best;if(nb){best=G.score;try{localStorage.setItem("rs-best",best)}catch(e){}}
+function gameOver(){setTimeout(()=>window.Arcade&&Arcade.gameOver("raid-stack",G.score),0);G.mode="over";const nb=G.score>best;if(nb){best=G.score;try{localStorage.setItem("rs-best",best)}catch(e){}}
   const r=G.score>=1500?"RAID-Architekt":G.score>=800?"Storage-Admin":G.score>=350?"Azubi im Serverraum":"Plattenschubser";
-  showOver(`<h2>Rack offline</h2><div class="big">${G.score}</div><p>Punkte, ${G.done} Aufträge, Level ${G.level}.${nb?" Neuer Rekord!":` Rekord: ${best}`}</p><p>Rang: <b>${r}</b></p><div class="btns"><button class="pri" id="oRush">Nochmal</button><button id="oMenu">Menü</button></div>`)}
+  showOver(`<h2>Rack offline</h2><div class="big">${G.score}</div><p>Punkte, ${G.done} Aufträge, Level ${G.level}.${nb?" Neuer Rekord!":` Rekord: ${best}`}</p><p>Rang: <b>${r}</b></p><div id="lb"></div><div class="btns"><button class="pri" id="oRush">Nochmal</button><button id="oMenu">Menü</button></div>`)}
 function menu(){G.mode="idle";G.busy=true;showOver(`<h2>Bau das Rack, bevor es kracht</h2><p>Ein Kundenauftrag kommt als Servereinschub mit Festplatten und sinkt ins Rack. Bevor er landet: das passende RAID-Level wählen, die Nutzkapazität berechnen und den Ausfalltest beantworten.</p>
   <table><tr><th>Level</th><th>Nutzkapazität</th><th>verkraftet</th></tr>${Object.entries(INFO).map(([k,v])=>`<tr><td>${k}</td><td>${v[1]}</td><td>${v[2]}</td></tr>`).join("")}</table>
   <p><b>Rush:</b> 3 Leben. Ein falsches RAID-Level oder ein ungeprüfter Einschub kostet eins. Je höher das Rack, desto kürzer der Fall. Ein volles Rack bringt das nächste Level.${best?` Rekord: <b>${best}</b>`:""}</p>
@@ -229,5 +229,8 @@ window.__rs={G,SC,cap,survives};
 dz();hud();menu();requestAnimationFrame(loop);
 }
 </script>
+<script src="shared/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="shared/arcade.js"></script>
 </body>
 </html>

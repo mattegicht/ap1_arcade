@@ -66,7 +66,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;margin-top:
 </style>
 </head>
 <body>
-<a href="index.html" style="display:inline-block;margin:10px 0 0 max(4vw,14px);padding:6px 0;font:600 14px system-ui,sans-serif;color:inherit;opacity:.75">← Alle Spiele</a>
+<div id="arcade-bar" style="display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:8px max(4vw,14px) 0;font:600 14px system-ui,sans-serif"><a href="index.html" style="color:inherit;opacity:.75;padding:6px 0">← Alle Spiele</a><span id="arcade-account"></span></div>
 <div class="wrap">
 <header>
   <h1>Watt the <span>Cost?</span></h1>
@@ -217,9 +217,9 @@ function pop(t){const p=$("pop");p.textContent=t;p.classList.remove("go");void p
 
 function startRush(){G.mode="rush";G.score=0;G.streak=0;G.level=1;G.time=180;G.solved=0;hideOver();hud();newQ()}
 function startTrain(l){G.mode="train";G.tl=l;G.score=0;G.streak=0;G.solved=0;hideOver();hud();newQ()}
-function gameOver(){G.mode="over";const nb=G.score>best;if(nb){best=G.score;try{localStorage.setItem("wtc-best",best)}catch(e){}}
+function gameOver(){setTimeout(()=>window.Arcade&&Arcade.gameOver("watt-the-cost",G.score),0);G.mode="over";const nb=G.score>best;if(nb){best=G.score;try{localStorage.setItem("wtc-best",best)}catch(e){}}
   const r=G.score>=900?"Kalkulations-Ass":G.score>=500?"Controlling-Talent":G.score>=200?"Solider Rechner":"Taschenrechner gesucht";
-  showOver(`<h2>Zähler abgelesen</h2><div class="big">${G.score} Pkt</div><p>${G.solved} Aufgaben gelöst, Level ${G.level}.${nb?" Neuer Rekord!":` Rekord: ${best}`}</p><p>Rang: <b>${r}</b></p><div class="btns"><button id="oRush">Nochmal</button><button class="ghost" id="oMenu">Menü</button></div>`)}
+  showOver(`<h2>Zähler abgelesen</h2><div class="big">${G.score} Pkt</div><p>${G.solved} Aufgaben gelöst, Level ${G.level}.${nb?" Neuer Rekord!":` Rekord: ${best}`}</p><p>Rang: <b>${r}</b></p><div id="lb"></div><div class="btns"><button id="oRush">Nochmal</button><button class="ghost" id="oMenu">Menü</button></div>`)}
 function menu(){G.mode="idle";hud();showOver(`<h2>Rechnen wie in der AP1</h2><p>Energiekosten, Wirkungsgrad, Amortisation, Steckdosenlast, Umsatzsteuer, Rechnungen, Kosten je Monat, Minutensatz, Datenmengen, Übertragungszeit und Ratentilgung, mit Zahlen nach dem Muster der Prüfungen.</p>
   <p><b>Rush:</b> 3 Minuten. Richtig gibt +12 s, falsch kostet 5 s, nach zwei Fehlversuchen kommt der Lösungsweg. Geldbeträge auf 2 Nachkommastellen, Komma oder Punkt geht beides.${best?` Rekord: <b>${best}</b>`:""}</p>
   <div class="btns"><button id="oRush">Rush starten</button></div>
@@ -251,5 +251,8 @@ window.__wtc={T,parse,G};
 digits();hud();menu();requestAnimationFrame(loop);
 }
 </script>
+<script src="shared/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="shared/arcade.js"></script>
 </body>
 </html>

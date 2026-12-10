@@ -98,7 +98,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
-<a href="index.html" style="display:inline-block;margin:10px 0 0 max(4vw,14px);padding:6px 0;font:600 14px system-ui,sans-serif;color:inherit;opacity:.75">← Alle Spiele</a>
+<div id="arcade-bar" style="display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:8px max(4vw,14px) 0;font:600 14px system-ui,sans-serif"><a href="index.html" style="color:inherit;opacity:.75;padding:6px 0">← Alle Spiele</a><span id="arcade-account"></span></div>
 <div class="band"><div class="wrap">
 <header>
   <h1>Kritischer Pfad <span>Rush</span></h1>
@@ -300,9 +300,9 @@ function startRush(){G.mode="rush";G.level=1;G.score=0;G.streak=0;G.time=240;hid
   clearInterval(G.timer);G.timer=setInterval(()=>{G.time-=.25;if(G.time<=0){G.time=0;gameOver()}hud()},250)}
 function startTrain(lv){G.mode="train";G.tlevel=lv;G.level=lv;G.score=0;G.streak=0;clearInterval(G.timer);hideOver();newRound();hud()}
 
-function gameOver(){clearInterval(G.timer);G.mode="over";
+function gameOver(){setTimeout(()=>window.Arcade&&Arcade.gameOver("kritischer-pfad",G.score),0);clearInterval(G.timer);G.mode="over";
   const r=RANKS.filter(x=>G.score>=x[0]).pop(),nb=G.score>best;if(nb){best=G.score;try{localStorage.setItem("kpr-best",best)}catch(e){}}
-  showOver(`<h2>Zeit abgelaufen</h2><div class="big">${G.score}</div><p>Punkte, Level ${G.level} erreicht.${nb?" Neuer Rekord!":` Rekord: ${best}`}</p><p>Rang: <b>${r[1]}</b> (Note ${r[2]})</p><div class="btns"><button id="oRush">Nochmal</button><button class="ghost" id="oMenu">Menü</button></div>`)}
+  showOver(`<h2>Zeit abgelaufen</h2><div class="big">${G.score}</div><p>Punkte, Level ${G.level} erreicht.${nb?" Neuer Rekord!":` Rekord: ${best}`}</p><p>Rang: <b>${r[1]}</b> (Note ${r[2]})</p><div id="lb"></div><div class="btns"><button id="oRush">Nochmal</button><button class="ghost" id="oMenu">Menü</button></div>`)}
 
 function menu(){clearInterval(G.timer);
   showOver(`<h2>Netzplan unter Zeitdruck</h2><p>Berechne FAZ, FEZ, SAZ, SEZ und Puffer, finde den kritischen Pfad, zeichne das Gantt-Diagramm und beantworte die Verzögerungsfrage, genau wie in der AP1.</p>
@@ -327,5 +327,8 @@ $("list").innerHTML=G.net.nodes.map(x=>`<tr><td><b>${L(x.id)}</b></td><td>${x.na
 renderBoard();document.querySelectorAll("#board input").forEach(el=>el.disabled=true);hud();menu();
 }
 </script>
+<script src="shared/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="shared/arcade.js"></script>
 </body>
 </html>

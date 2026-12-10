@@ -65,7 +65,7 @@ button:focus-visible{outline:3px solid #ffb400;outline-offset:2px}
 </style>
 </head>
 <body>
-<a href="index.html" style="display:inline-block;margin:10px 0 0 max(4vw,14px);padding:6px 0;font:600 14px system-ui,sans-serif;color:inherit;opacity:.75">← Alle Spiele</a>
+<div id="arcade-bar" style="display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:8px max(4vw,14px) 0;font:600 14px system-ui,sans-serif"><a href="index.html" style="color:inherit;opacity:.75;padding:6px 0">← Alle Spiele</a><span id="arcade-account"></span></div>
 <div class="top"><div class="wrap"><header>
   <h1>Subnet Sniper</h1>
   <div class="stats">
@@ -206,9 +206,9 @@ function hud(){$("vLives").textContent=G.mode=="train"?"∞":"♥".repeat(Math.m
 
 function startRush(){G.mode="rush";G.lives=3;G.score=0;G.streak=0;G.level=1;G.wave=0;G.pool=poolFor(1);hideOver();hud();newWave()}
 function startTrain(l){G.mode="train";G.tl=l;G.level=l==0?1:l;G.score=0;G.streak=0;G.pool=l==0?poolFor(4):poolFor(l);G.tl=l;hideOver();hud();newWave()}
-function gameOver(){G.mode="over";const nb=G.score>best;if(nb){best=G.score;try{localStorage.setItem("ss-best",best)}catch(e){}}
+function gameOver(){setTimeout(()=>window.Arcade&&Arcade.gameOver("subnet-sniper",G.score),0);G.mode="over";const nb=G.score>best;if(nb){best=G.score;try{localStorage.setItem("ss-best",best)}catch(e){}}
   const r=G.score>=1500?"Netzwerk-Scharfschütze":G.score>=800?"Subnet-Profi":G.score>=350?"Solider Admin":G.score>=120?"Azubi mit Potenzial":"Ping ins Leere";
-  showOver(`<h2>Keine Leben mehr</h2><div class="big">${G.score}</div><p>Punkte, ${G.wave} Wellen geschafft, Level ${G.level}.${nb?" Neuer Rekord!":` Rekord: ${best}`}</p><p>Rang: <b>${r}</b></p><div class="btns"><button id="oRush">Nochmal</button><button class="ghost" id="oMenu">Menü</button></div>`)}
+  showOver(`<h2>Keine Leben mehr</h2><div class="big">${G.score}</div><p>Punkte, ${G.wave} Wellen geschafft, Level ${G.level}.${nb?" Neuer Rekord!":` Rekord: ${best}`}</p><p>Rang: <b>${r}</b></p><div id="lb"></div><div class="btns"><button id="oRush">Nochmal</button><button class="ghost" id="oMenu">Menü</button></div>`)}
 function menu(){G.mode="idle";showOver(`<h2>Triff die richtigen Adressen</h2><p>Adressen, Masken und Zahlen schweben über das Feld. Schieß nur die ab, die die Frage beantworten: Netz- und Broadcastadresse, Hostbereich, CIDR, APIPA, private Netze, IPv6.</p>
   <p><b>Rush:</b> 3 Leben. Ein Fehlschuss oder eine abgelaufene Zeit kostet eins. Alle 3 Wellen wird es schneller und schwerer.${best?` Rekord: <b>${best}</b>`:""}</p>
   <div class="btns"><button id="oRush">Rush starten</button></div>
@@ -226,5 +226,8 @@ window.__ss={T,G};
 hud();menu();G.raf=requestAnimationFrame(loop);
 }
 </script>
+<script src="shared/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="shared/arcade.js"></script>
 </body>
 </html>
