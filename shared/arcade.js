@@ -8,7 +8,8 @@
     "raid-stack": "RAID Stack",
     "watt-the-cost": "Watt the Cost?",
     "phishing-or-not": "Phishing or Not?",
-    "sql-dungeon": "SQL Dungeon"
+    "sql-dungeon": "SQL Dungeon",
+    "backup-bunker": "Backup Bunker"
   };
   var cfg = window.ARCADE_CONFIG || {};
   var sb = null, user = null, profile = null, pending = null, listeners = [];

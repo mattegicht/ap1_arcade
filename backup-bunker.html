@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backup Bunker</title>
+<meta name="claude:search" content="Ein Lernspiel zu Datensicherung für die IT-Abschlussprüfung Teil 1. Man spielt Bänder nach einem Serverausfall in der richtigen Reihenfolge zurück (Vollsicherung, differenzielle und inkrementelle Sicherung, defekte Bänder), bestimmt welche Dateien auf einem Band landen (Archivbit), rechnet Speicherbedarf und Wiederherstellungszeit, zählt Bänder beim Generationenprinzip und beantwortet Wissensfragen zu 3-2-1-Regel, RPO und RTO. Mit Rush-Modus, Training und Lösungsweg.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm duty-officer briefing, short and exact, every answer explained
+   IDEA: a bunker tape library after a server crash; you pick the cartridges that bring the data back
+   PICTURE: a two-week shelf of colour-coded tape cartridges with a red outage marker
+   COLOUR and TYPE: concrete grey, hazard yellow, tape blue/amber/green, alarm red; Chakra Petch + Inter
+   LAYOUT: header with stats, hazard stripe, one task card with the shelf or answer area, worked solution below */
+:root{color-scheme:light dark;--bg:light-dark(#e4e3df,#121315);--panel:light-dark(#f7f6f2,#1c1e21);--ink:light-dark(#17181a,#ecebe6);--mute:light-dark(#5c5d60,#a3a4a8);--line:light-dark(#cbcac4,#34363b);--soft:light-dark(#ecebe6,#25272b);--haz:#ffd400;--red:#e5372b;--F:#3d7bff;--D:#f0a020;--I:#22a866}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(14px,3vw,28px) max(4vw,14px) 40px}
+header{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:end;justify-content:space-between}
+h1{font:700 clamp(34px,6vw,54px)/1 "Chakra Petch",sans-serif;margin:0;letter-spacing:.5px}
+h1 span{color:var(--haz);text-shadow:0 2px 0 #0006}
+.haz{height:10px;margin:14px 0 0;background:repeating-linear-gradient(-45deg,var(--haz) 0 14px,#17181a 14px 28px);border-radius:3px}
+.stats{display:flex;gap:20px;flex-wrap:wrap;align-items:end}
+.stat b{display:block;font:700 28px/1 "Chakra Petch",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat small{font-size:13px;color:var(--mute)}
+#vLives{color:var(--red);letter-spacing:2px}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:6px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;white-space:nowrap}
+button.ghost{background:transparent;color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--haz);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:clamp(16px,2.6vw,26px);margin-top:18px}
+#tag{display:inline-block;font:700 13px "Chakra Petch",sans-serif;letter-spacing:.6px;text-transform:uppercase;background:var(--haz);color:#17181a;padding:3px 10px;border-radius:4px}
+#qText{font:500 clamp(17px,2vw,20px)/1.5 Inter,sans-serif;margin:12px 0 4px}
+#qText b{white-space:nowrap}
+#ask{font-weight:700;margin:8px 0 14px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:4px 0 10px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+/* tape shelf */
+.wk{margin:10px 0}
+.wkl{font:700 13px "Chakra Petch";color:var(--mute);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px}
+.days{display:grid;gap:8px}
+.cell{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:6px;min-height:104px;display:flex;flex-direction:column;align-items:center;gap:5px;position:relative}
+.cell .dn{font:700 14px "Chakra Petch"}
+.cell.after{opacity:.35}
+.cell.after::after{content:"noch keine Sicherung";font-size:11px;color:var(--mute);text-align:center;margin-top:auto}
+.tape{width:100%;max-width:92px;min-height:58px;padding:4px;border-radius:6px;border:2px solid transparent;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;font:700 13px "Chakra Petch",sans-serif;white-space:normal}
+.tape::before{content:"";width:34px;height:12px;border-radius:6px;background:radial-gradient(circle at 25% 50%,#0007 0 4px,transparent 5px),radial-gradient(circle at 75% 50%,#0007 0 4px,transparent 5px),#fff4}
+.tape.F{background:var(--F)}.tape.D{background:var(--D);color:#1b1305}.tape.I{background:var(--I)}
+.tape.sel{border-color:var(--ink);box-shadow:0 0 0 3px var(--haz)}
+.tape .no{position:absolute;top:-9px;right:-9px;background:var(--haz);color:#17181a;border-radius:99px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font:700 14px "Chakra Petch";border:2px solid #17181a}
+.tape.bad{background:repeating-linear-gradient(-45deg,#555 0 6px,#444 6px 12px);color:#fff;cursor:not-allowed}
+.tape.bad small{background:var(--red);padding:0 5px;border-radius:3px}
+.tape.hit{outline:3px solid var(--I);outline-offset:2px}.tape.miss{outline:3px dashed var(--red);outline-offset:2px}
+.crash{font:700 12px Inter;color:#fff;background:var(--red);border-radius:4px;padding:2px 6px;text-align:center;line-height:1.25}
+.queue{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 6px;min-height:40px;font-size:14px}
+.queue .chip{border:1px solid var(--line);background:var(--soft);border-radius:99px;padding:4px 10px;font-weight:600}
+.queue .chip.F{border-color:var(--F)}.queue .chip.D{border-color:var(--D)}.queue .chip.I{border-color:var(--I)}
+.queue .empty{color:var(--mute)}
+/* files table */
+.ftab{border-collapse:collapse;width:100%;font-size:15px;margin:6px 0 12px}
+.ftab th,.ftab td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+.ftab th:first-child,.ftab td:first-child{text-align:left;white-space:nowrap}
+.ftab .ty{font:700 12px "Chakra Petch";color:#fff;border-radius:3px;padding:1px 6px}
+.ftab .ask{outline:3px solid var(--haz);outline-offset:-3px}
+.ftab td.ch{font-weight:700}
+.tableWrap{overflow-x:auto}
+.picks{display:flex;flex-wrap:wrap;gap:8px}
+.pick{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.pick.on{border-color:var(--ink);background:var(--haz);color:#17181a}
+.pick.hit{border-color:var(--I)}.pick.miss{border-color:var(--red);border-style:dashed}
+/* number + mc */
+.ans{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ans input{font:700 22px "Chakra Petch",sans-serif;width:190px;min-height:50px;padding:0 12px;border:2px solid var(--ink);border-radius:6px;background:var(--soft);color:var(--ink)}
+#unit{font:600 18px "Chakra Petch";color:var(--mute)}
+.mc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.mc button{white-space:normal;text-align:left;line-height:1.35;padding:10px 14px;background:transparent;color:var(--ink);border:2px solid var(--line);min-height:56px}
+.mc button .k{display:inline-block;font:700 13px "Chakra Petch";color:var(--mute);margin-right:8px}
+.mc button.hit{border-color:var(--I);background:color-mix(in srgb,var(--I) 18%,transparent)}
+.mc button.miss{border-color:var(--red);background:color-mix(in srgb,var(--red) 14%,transparent)}
+#acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+#fb{margin-top:14px;min-height:26px;font-weight:700}
+#fb.ok{color:var(--I)}#fb.no{color:var(--red)}
+#steps{margin:10px 0 0;padding:12px 16px 12px 34px;background:var(--soft);border-left:4px solid var(--haz);border-radius:6px;display:none}
+#steps li{margin:4px 0}
+#over{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10;overflow:auto}
+#over .card{max-width:580px;width:100%;box-shadow:0 10px 0 var(--haz);margin:auto}
+#over h2{font:700 34px/1.05 "Chakra Petch";margin:0 0 10px}
+#over p{margin:0 0 14px}
+#over .big{font:700 52px/1 "Chakra Petch";margin:6px 0 10px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+#pop{position:fixed;left:50%;top:38%;translate:-50% 0;font:700 40px "Chakra Petch";color:var(--haz);text-shadow:0 3px 0 #000a;pointer-events:none;opacity:0;z-index:20}
+#pop.go{animation:pop .9s ease-out}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}20%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:translateY(-50px)}}
+@media(max-width:620px){.cell{min-height:92px;padding:4px}.tape{min-height:50px;font-size:12px}.days{gap:5px}}
+@media(prefers-reduced-motion:reduce){#pop.go{animation:none}}
+</style>
+</head>
+<body>
+<div id="arcade-bar" style="display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:8px max(4vw,14px) 0;font:600 14px system-ui,sans-serif"><a href="index.html" style="color:inherit;opacity:.75;padding:6px 0">← Alle Spiele</a><span id="arcade-account"></span></div>
+<div class="wrap">
+<header>
+  <h1>Backup <span>Bunker</span></h1>
+  <div class="stats">
+    <div class="stat"><b id="vLives">▮▮▮</b><small>Leben</small></div>
+    <div class="stat"><b id="vScore">0</b><small>Punkte</small></div>
+    <div class="stat"><b id="vCombo">×1</b><small>Combo</small></div>
+    <div class="stat"><b id="vLevel">1</b><small>Level</small></div>
+    <button class="ghost" id="bMenu">Menü</button>
+  </div>
+</header>
+<div class="haz"></div>
+
+<section class="card" aria-live="polite">
+  <span id="tag">Bereit</span>
+  <div id="qText">Wähle im Menü einen Modus.</div>
+  <div id="ask"></div>
+  <div id="area"></div>
+  <div id="fb" role="status"></div>
+  <ol id="steps"></ol>
+  <div id="acts"></div>
+</section>
+</div>
+
+<div id="over"><div class="card" id="overIn"></div></div>
+<div id="pop"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const fmt=n=>Number(n).toLocaleString("de-DE",{maximumFractionDigits:2});
+const DN=["Mo","Di","Mi","Do","Fr","Sa"],DL=["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
+const TN={F:"Voll",D:"Diff",I:"Inkr"},TL={F:"Vollsicherung",D:"differenzielle Sicherung",I:"inkrementelle Sicherung"};
+let best=0;try{best=+localStorage.getItem("bb-best")||0}catch(e){}
+let G={mode:"idle",lives:3,score:0,streak:0,level:1,solved:0,Q:null,done:true,topic:"all",usedQuiz:[]};
+
+/* ---------- Szenario: Rücksicherung ---------- */
+function plan(kind,days,fullDay){
+  const s=Array(days).fill(kind=="diff"?"D":"I");s[fullDay]="F";
+  if(kind=="mix")for(let j=1;j<days;j++)s[(fullDay+j)%days]=j<=2?"D":"I";
+  return s}
+function needed(tapes,cut){
+  const av=tapes.filter(t=>t.id<cut);
+  const lastF=Math.max(...av.filter(t=>t.t=="F").map(t=>t.id));
+  const ds=av.filter(t=>t.t=="D"&&t.id>lastF);const lastD=ds.length?ds[ds.length-1].id:null;
+  const start=lastD??lastF;const incs=av.filter(t=>t.t=="I"&&t.id>start).map(t=>t.id);
+  return{lastF,lastD,incs,req:[lastF,...(lastD!=null?[lastD]:[]),...incs],av}}
+function tapeName(t,days){return `${TN[t.t]} ${DN[t.id%days]} W${Math.floor(t.id/days)+1}`}
+function genRestore(lv){
+  const days=lv>=3&&Math.random()<.35?6:5;
+  const kind=lv==1?pick(["inc","diff"]):pick(["inc","diff","mix","mix"]);
+  const fullDay=Math.random()<.6?0:days-1;
+  const s=plan(kind,days,fullDay);
+  const tapes=[];for(let w=0;w<2;w++)for(let d=0;d<days;d++)tapes.push({id:w*days+d,t:s[d]});
+  let cd,late,crashId,cut,n;
+  for(let tr=0;tr<6;tr++){cd=R(0,days-1);late=lv>=2&&Math.random()<.25;crashId=days+cd;cut=late?crashId+1:crashId;n=needed(tapes,cut);if(n.req.length>1||Math.random()<.12)break}
+  const time=late?pick(["23:10","23:40"]):pick(["08:15","10:30","13:45","15:20"]);
+  let defect=null,req=n.req,steps=[];
+  if(lv>=3&&kind=="diff"&&n.lastD!=null&&Math.random()<.45){
+    defect=n.lastD;const ds=n.av.filter(t=>t.t=="D"&&t.id>n.lastF&&t.id<defect);
+    req=[n.lastF,...(ds.length?[ds[ds.length-1].id]:[])]}
+  else if(lv>=4&&kind=="inc"&&n.incs.length>=2&&Math.random()<.5){
+    const j=R(0,n.incs.length-1);defect=n.incs[j];req=[n.lastF,...n.incs.slice(0,j)]}
+  const byId=id=>tapes[id];
+  const schedTxt=s.map((t,i)=>`${DN[i]}: ${TN[t]}`).join(" · ");
+  steps.push(`Plan: ${schedTxt}. Gesichert wird jeden Abend um 22:00 Uhr.`);
+  steps.push(late?`Der Ausfall war nach der Sicherung, das Band vom ${DL[cd]} ist also schon fertig.`:`Der Ausfall war vor 22:00 Uhr, die Sicherung vom ${DL[cd]} gibt es also noch nicht.`);
+  steps.push(`Basis ist immer die letzte Vollsicherung vor dem Ausfall: <b>${tapeName(byId(n.lastF),days)}</b>.`);
+  if(kind!="inc"){steps.push(n.lastD!=null?`Eine differenzielle Sicherung enthält alle Änderungen seit der letzten Vollsicherung, deshalb reicht die <b>letzte</b>: ${tapeName(byId(n.lastD),days)}.`:`Seit der Vollsicherung gibt es keine differenzielle Sicherung.`)}
+  if(kind!="diff"){steps.push(n.incs.length?`Inkrementelle Sicherungen enthalten nur die Änderungen seit der vorherigen Sicherung, deshalb braucht man <b>alle</b> danach, in zeitlicher Reihenfolge: ${n.incs.map(i=>tapeName(byId(i),days)).join(", ")}.`:`Danach gibt es keine inkrementellen Sicherungen.`)}
+  if(defect!=null){
+    if(kind=="diff")steps.push(`Das Band ${tapeName(byId(defect),days)} ist defekt. Ersatz ist die vorherige differenzielle Sicherung${req.length>1?"":" – hier gibt es keine, also bleibt nur die Vollsicherung"}. Die Änderungen danach sind verloren.`);
+    else steps.push(`Das Band ${tapeName(byId(defect),days)} ist defekt. Inkrementelle Bänder bauen aufeinander auf, deshalb endet die Kette davor. Alles danach ist verloren.`)}
+  const lastAv=n.av[n.av.length-1];
+  steps.push(defect!=null?`Wiederhergestellt wird der Stand vom ${DL[req[req.length-1]%days]} 22:00 Uhr.`:`Verloren sind die Änderungen seit ${DL[lastAv.id%days]} 22:00 Uhr.`);
+  steps.push(`Reihenfolge: <b>${req.map(i=>tapeName(byId(i),days)).join(" → ")}</b>`);
+  const kindTxt={inc:"Vollsicherung plus inkrementelle Sicherungen",diff:"Vollsicherung plus differenzielle Sicherungen",mix:"Vollsicherung, danach zwei differenzielle und dann inkrementelle Sicherungen"}[kind];
+  return{type:"seq",tag:"Rücksicherung",
+    text:`Sicherungsplan: ${kindTxt}, jeden Arbeitstag um 22:00 Uhr. In Woche 2 fällt der Server am <b>${DL[cd]} um ${time} Uhr</b> aus.${defect!=null?` Beim Einlegen merkst du: Das Band <b>${tapeName(byId(defect),days)}</b> ist defekt.`:""}`,
+    ask:`Klicke die Bänder in der Reihenfolge an, in der du sie zurückspielst${defect!=null?", um den neuesten möglichen Stand zu erreichen":""}.`,
+    days,tapes,crashId,late,time,defect,req,steps}}
+
+/* ---------- Szenario: Was liegt auf dem Band? ---------- */
+const FILES=["Angebote.docx","Kunden.xlsx","Logo.png","Preise.csv","Vertrag.pdf","Lager.db","Notizen.txt"];
+function genFiles(lv){
+  for(let tries=0;tries<200;tries++){
+    const kind=lv==1?pick(["diff","inc","diff"]):pick(["diff","mix","mix","inc"]);
+    const s=plan(kind,5,0);const files=shuffle(FILES).slice(0,lv>=3?6:5);
+    const ch=files.map(()=>[0,1,2,3,4].map(()=>Math.random()<.32));
+    const k=R(kind=="inc"?1:2,4);if(s[k]=="F"||(kind=="mix"&&s[k]!="D"))continue;
+    let from;if(s[k]=="D")from=1;else{from=k}
+    const ans=files.map((f,i)=>ch[i].slice(from,k+1).some(Boolean));
+    const nOk=ans.filter(Boolean).length;if(nOk==0||nOk==files.length)continue;
+    const steps=[`Plan: ${s.map((t,i)=>`${DN[i]} ${TN[t]}`).join(" · ")}. Geändert wird tagsüber, gesichert um 22:00 Uhr.`,
+      `Die Vollsicherung am Montagabend sichert alle Dateien und setzt das Archivbit zurück. Änderungen vom Montag sind also schon drin.`,
+      s[k]=="D"?`Am ${DL[k]} läuft eine <b>differenzielle</b> Sicherung: alle Dateien, die seit der Vollsicherung geändert wurden, also von Dienstag bis ${DL[k]}. Sie setzt das Archivbit <b>nicht</b> zurück.`
+              :`Am ${DL[k]} läuft eine <b>inkrementelle</b> Sicherung: nur Dateien, die seit der vorherigen Sicherung (${DL[k-1]}abend) geändert wurden, also nur am ${DL[k]}. Sie setzt das Archivbit zurück.`,
+      `Auf dem Band: <b>${files.filter((f,i)=>ans[i]).join(", ")}</b>`];
+    return{type:"multi",tag:"Was liegt auf dem Band?",text:`Die Tabelle zeigt, an welchen Tagen welche Datei geändert wurde (✎). Der Sicherungsplan steht in der Kopfzeile.`,
+      ask:`Welche Dateien landen auf dem Band vom ${DL[k]}abend?`,s,files,ch,k,ans,steps}}
+  return genFiles(1)}
+
+/* ---------- Rechnen ---------- */
+function genSize(lv){
+  const F=R(6,18)*50,kind=pick(["inc","diff"]);
+  const ch=lv>=3?[1,2,3,4].map(()=>R(2,9)*5):Array(4).fill(R(2,8)*5);
+  const same=ch.every(c=>c==ch[0]);
+  const chTxt=same?`Jeden Tag werden <b>${ch[0]} GB</b> geändert, immer andere Dateien.`:`Geändert werden (immer andere Dateien): ${ch.map((c,i)=>`${DN[i+1]} <b>${c} GB</b>`).join(", ")}.`;
+  const v=lv==1?pick(["fri","week"]):pick(["fri","week","week","delta"]);
+  const incS=ch.slice(),difS=ch.map((c,i)=>ch.slice(0,i+1).reduce((a,b)=>a+b,0));
+  const sum=a=>a.reduce((x,y)=>x+y,0);
+  let ask,ans,steps=[`Vollsicherung Montag: ${F} GB.`];
+  const incL=`Inkrementell sichert nur den Tag selbst: ${incS.map((c,i)=>`${DN[i+1]} ${c}`).join(", ")} GB.`;
+  const difL=`Differenziell sichert alles seit der Vollsicherung, wächst also: ${difS.map((c,i)=>`${DN[i+1]} ${c}`).join(", ")} GB.`;
+  if(v=="fri"){ask=`Wie groß ist die ${kind=="inc"?"inkrementelle":"differenzielle"} Sicherung am Freitag?`;ans=kind=="inc"?incS[3]:difS[3];steps.push(kind=="inc"?incL:difL)}
+  else if(v=="week"){ask=`Wie viel Speicher belegen alle Sicherungen dieser Woche zusammen (inklusive Vollsicherung), wenn Dienstag bis Freitag ${kind=="inc"?"inkrementell":"differenziell"} gesichert wird?`;
+    const a=kind=="inc"?incS:difS;ans=F+sum(a);steps.push(kind=="inc"?incL:difL,`${F} + ${a.join(" + ")} = <b>${ans} GB</b>`)}
+  else{ask=`Wie viele GB braucht die Woche mit differenziellen Sicherungen <b>mehr</b> als mit inkrementellen (Dienstag bis Freitag)?`;
+    ans=sum(difS)-sum(incS);steps.push(incL+` Summe ${sum(incS)} GB.`,difL+` Summe ${sum(difS)} GB.`,`${sum(difS)} − ${sum(incS)} = <b>${ans} GB</b>`)}
+  if(v=="fri")steps.push(`Antwort: <b>${ans} GB</b>`);
+  return{type:"num",tag:"Speicherbedarf",text:`Montags um 22:00 Uhr läuft eine Vollsicherung über <b>${F} GB</b>, Dienstag bis Freitag jeweils eine Teilsicherung. ${chTxt}`,ask,unit:"GB",ans,tol:0,steps}}
+function genTime(lv){
+  const F=R(4,16)*50,c=R(2,8)*5,kind=pick(["inc","diff"]),k=R(2,4);
+  const rate=pick([100,125,160,200,250,400]);
+  const vol=F+(k-1)*c,sec=vol*1000/rate,min=sec/60,ans=Math.round(min);
+  const tapesTxt=kind=="inc"?`Vollsicherung Montag + ${k-1} inkrementelle Sicherung${k-1>1?"en":""} (${DN.slice(1,k).join(", ")}) à ${c} GB`:`Vollsicherung Montag + differenzielle Sicherung vom ${DL[k-1]} (${k-1} × ${c} GB = ${(k-1)*c} GB)`;
+  const steps=[`Ausfall am ${DL[k]} tagsüber, letzte Sicherung ${DL[k-1]} 22:00 Uhr.`,`Zurückspielen: ${tapesTxt}.`,
+    `Datenmenge: ${F} + ${(k-1)*c} = ${vol} GB = ${fmt(vol*1000)} MB.`,`Zeit: ${fmt(vol*1000)} MB ÷ ${rate} MB/s = ${fmt(sec)} s.`,`${fmt(sec)} s ÷ 60 = ${fmt(min)} min ≈ <b>${ans} min</b>`];
+  if(kind=="inc"&&k>2)steps.push(`Gut zu wissen: Mit differenzieller Sicherung wäre die Datenmenge gleich, man bräuchte aber nur zwei Bänder.`);
+  return{type:"num",tag:"Wiederherstellungszeit",text:`Montags läuft um 22:00 Uhr eine Vollsicherung über <b>${F} GB</b>, Dienstag bis Freitag eine ${kind=="inc"?"inkrementelle":"differenzielle"} Sicherung. Jeden Tag werden <b>${c} GB</b> geändert, immer andere Dateien. Am <b>${DL[k]}</b> um 11:00 Uhr fällt der Server aus. Das Bandlaufwerk liest <b>${rate} MB/s</b> (1 GB = 1.000 MB).`,
+    ask:`Wie lange dauert das Zurückspielen? Auf ganze Minuten runden.`,unit:"min",ans,tol:1,steps}}
+function genGfs(lv){
+  const wd=pick([5,5,6]),W=R(3,5),M=pick([6,12,12,24]),price=pick([28,35,42,55]);
+  const sons=wd-1,tot=sons+W+M,cost=lv>=2&&Math.random()<.5;
+  const last=DL[wd-1];
+  const steps=[`Sohn-Bänder: je ein Band für ${DL[0]} bis ${DL[wd-2]} = ${sons} Bänder (werden jede Woche überschrieben).`,
+    `Vater-Bänder: ${W} Bänder, je eins pro Woche, die ${W} Wochen aufgehoben werden.`,
+    `Großvater-Bänder: ${M} Bänder, je eins pro Monat, ${M} Monate aufgehoben.`,`${sons} + ${W} + ${M} = <b>${tot} Bänder</b>`];
+  if(cost)steps.push(`${tot} × ${price} € = <b>${fmt(tot*price)} €</b>`);
+  return{type:"num",tag:"Generationenprinzip",
+    text:`Eine Firma sichert nach dem Großvater-Vater-Sohn-Prinzip. Gearbeitet und gesichert wird ${DL[0]} bis ${last}. ${DL[0]} bis ${DL[wd-2]} wird auf <b>Sohn-Bänder</b> gesichert (pro Wochentag ein eigenes Band). Am ${last} kommt die Wochensicherung auf ein <b>Vater-Band</b>, aufbewahrt <b>${W} Wochen</b>. Zusätzlich wird am Monatsende ein <b>Großvater-Band</b> erstellt und <b>${M} Monate</b> aufbewahrt.${cost?` Ein LTO-Band kostet <b>${price} €</b>.`:""}`,
+    ask:cost?`Was kosten alle benötigten Bänder zusammen?`:`Wie viele Bänder werden insgesamt benötigt?`,unit:cost?"€":"Bänder",ans:cost?tot*price:tot,tol:0,steps}}
+
+/* ---------- Wissen ---------- */
+const QUIZ=[
+ {q:"Welche Sicherungsart setzt das Archivbit NICHT zurück?",a:"Differenzielle Sicherung",w:["Vollsicherung","Inkrementelle Sicherung","Keine, alle setzen es zurück"],e:"Die differenzielle Sicherung lässt das Archivbit stehen. Deshalb sichert sie bis zur nächsten Vollsicherung immer wieder alle geänderten Dateien."},
+ {q:"Eine differenzielle Sicherung enthält alle Änderungen seit …",a:"der letzten Vollsicherung",w:["der letzten Sicherung egal welcher Art","Beginn des Tages","der letzten differenziellen Sicherung"],e:"Differenziell = Bezugspunkt ist immer die letzte Vollsicherung."},
+ {q:"Eine inkrementelle Sicherung enthält alle Änderungen seit …",a:"der letzten Sicherung (Voll oder inkrementell)",w:["der letzten Vollsicherung","dem letzten Monatsende","der Installation des Systems"],e:"Inkrementell = Bezugspunkt ist die vorherige Sicherung, egal welcher Art."},
+ {q:"Welche Kombination ist am schnellsten zurückgespielt, wenn der Ausfall am Freitag passiert?",a:"Vollsicherung + differenzielle Sicherung (2 Bänder)",w:["Vollsicherung + 4 inkrementelle Sicherungen","Nur die inkrementellen Sicherungen","Alle Bänder der letzten Woche"],e:"Bei differenzieller Sicherung braucht man nur zwei Bänder: die Vollsicherung und die letzte Differenzielle."},
+ {q:"Welche Teilsicherung braucht täglich am wenigsten Zeit und Speicher?",a:"Inkrementelle Sicherung",w:["Differenzielle Sicherung","Vollsicherung","Image-Sicherung"],e:"Inkrementell sichert nur die Änderungen eines Tages, ist also klein und schnell. Dafür dauert die Wiederherstellung länger."},
+ {q:"Was besagt die 3-2-1-Regel?",a:"3 Kopien der Daten, auf 2 verschiedenen Medien, 1 davon außer Haus",w:["3 Sicherungen pro Tag, 2 pro Nacht, 1 pro Woche","3 Festplatten im RAID, 2 Netzteile, 1 USV","3 Administratoren, 2 Passwörter, 1 Tresor"],e:"Mindestens drei Kopien, zwei unterschiedliche Speichermedien, eine Kopie räumlich getrennt (z. B. anderer Standort oder Cloud)."},
+ {q:"Warum ersetzt ein RAID 1 keine Datensicherung?",a:"Löschen, Fehler oder Verschlüsselung durch Ransomware werden sofort auf beide Platten gespiegelt",w:["RAID 1 ist zu langsam für wichtige Daten","RAID 1 halbiert die Kapazität","RAID 1 funktioniert nur mit SSDs"],e:"RAID schützt nur vor dem Ausfall einer Platte. Ein versehentlich gelöschtes Dokument ist auf beiden Platten weg."},
+ {q:"Was bedeutet RPO (Recovery Point Objective)?",a:"Wie viel Datenverlust (Zeitraum) maximal hinnehmbar ist",w:["Wie lange ein System maximal ausfallen darf","Wie viele Bänder pro Woche gebraucht werden","Wie schnell das Bandlaufwerk liest"],e:"RPO = maximal tolerierter Datenverlust. Bei nächtlicher Sicherung ist es bis zu 24 Stunden."},
+ {q:"Was bedeutet RTO (Recovery Time Objective)?",a:"Wie lange es maximal dauern darf, bis das System wieder läuft",w:["Wie viele Daten verloren gehen dürfen","Wie lange Bänder aufbewahrt werden","Wann die nächste Vollsicherung läuft"],e:"RTO = maximale Ausfallzeit bis zur Wiederherstellung."},
+ {q:"Gesichert wird jede Nacht um 22:00 Uhr. Der Server fällt am nächsten Tag um 15:00 Uhr aus. Welche Daten sind verloren?",a:"Alle Änderungen seit 22:00 Uhr am Vortag",w:["Keine, es gibt ja eine Sicherung","Nur die Änderungen nach 15:00 Uhr","Alle Änderungen der ganzen Woche"],e:"Alles, was nach der letzten Sicherung geändert wurde, ist nicht auf Band."},
+ {q:"Was ist beim Großvater-Vater-Sohn-Prinzip der „Sohn“?",a:"Die tägliche Sicherung",w:["Die monatliche Sicherung","Die wöchentliche Sicherung","Die jährliche Archivkopie"],e:"Sohn = täglich, Vater = wöchentlich, Großvater = monatlich."},
+ {q:"Welchen Vorteil hat das Generationenprinzip?",a:"Mehrere ältere Datenstände bleiben mit begrenzter Bandanzahl verfügbar",w:["Man braucht keine Vollsicherung mehr","Die Sicherung läuft schneller","Die Daten sind automatisch verschlüsselt"],e:"Durch die rotierenden Bänder kann man auf Tage, Wochen und Monate zurückgreifen."},
+ {q:"Warum sollte man regelmäßig eine Test-Wiederherstellung machen?",a:"Um zu prüfen, ob die Sicherungen wirklich lesbar und vollständig sind",w:["Damit das Archivbit zurückgesetzt wird","Weil Bänder sonst entmagnetisiert werden","Das ist gesetzlich nur für Banken nötig"],e:"Eine Sicherung, die sich nicht zurückspielen lässt, ist wertlos. Restore-Tests decken defekte Bänder und Fehler im Ablauf auf."},
+ {q:"Warum ist eine reine Synchronisation in die Cloud kein vollwertiges Backup?",a:"Gelöschte oder verschlüsselte Dateien werden ebenfalls synchronisiert",w:["Cloud-Speicher ist immer unverschlüsselt","Synchronisation funktioniert nur mit Bändern","Cloud-Daten zählen nicht als Kopie"],e:"Ohne Versionierung wird jeder Fehler sofort mitkopiert. Ein Backup braucht ältere Stände."},
+ {q:"Was enthält eine Image-Sicherung?",a:"Ein Abbild des ganzen Datenträgers inklusive Betriebssystem und Bootbereich",w:["Nur Bilddateien wie JPG und PNG","Nur die geänderten Dateien des Tages","Nur die Benutzerprofile"],e:"Mit einem Image lässt sich ein System komplett wiederherstellen (Bare-Metal-Restore)."},
+ {q:"Welches Medium eignet sich besonders für günstige Langzeit-Sicherung großer Datenmengen?",a:"Magnetband (z. B. LTO)",w:["USB-Stick","Arbeitsspeicher (RAM)","Interne Systemfestplatte des Servers"],e:"Bänder sind pro TB günstig, lange haltbar und lassen sich offline lagern."},
+ {q:"Warum sollte mindestens eine Sicherung offline (getrennt vom Netz) liegen?",a:"Ransomware im Netz kann sie dann nicht verschlüsseln oder löschen",w:["Offline-Bänder sind schneller","Damit das Archivbit gesetzt bleibt","Weil Online-Speicher teurer ist"],e:"Eine vom Netz getrennte Kopie (Air Gap) überlebt auch einen Angriff auf das ganze Netzwerk."},
+ {q:"Backups enthalten personenbezogene Kundendaten. Welche Maßnahme ist nach DSGVO besonders sinnvoll?",a:"Backups verschlüsseln und den Zugriff beschränken",w:["Backups nur auf privaten USB-Sticks speichern","Auf Backups ganz verzichten","Die Daten im Klartext außer Haus geben"],e:"Verschlüsselung und Zugriffskontrolle sind technische und organisatorische Maßnahmen (TOM) zum Schutz der Daten."},
+ {q:"Was ist ein Snapshot einer virtuellen Maschine?",a:"Eine schnelle Momentaufnahme, die meist auf demselben Speicher liegt und kein Backup ersetzt",w:["Ein Foto des Serverraums","Eine Vollsicherung auf Band außer Haus","Ein Virenscan der VM"],e:"Snapshots sind praktisch vor Updates. Fällt der Speicher aus, sind sie aber mit weg."},
+ {q:"Welche Sicherungsart braucht die meisten Bänder bei einer Wiederherstellung am Freitag (Vollsicherung am Montag)?",a:"Inkrementelle Sicherung",w:["Differenzielle Sicherung","Tägliche Vollsicherung","Alle brauchen gleich viele"],e:"Inkrementell: Voll + Di + Mi + Do = 4 Bänder. Differenziell: Voll + Do = 2 Bänder. Täglich voll: 1 Band."}];
+function genQuiz(){
+  if(G.usedQuiz.length>=QUIZ.length)G.usedQuiz=[];
+  let i;do{i=R(0,QUIZ.length-1)}while(G.usedQuiz.includes(i));G.usedQuiz.push(i);
+  const it=QUIZ[i],opts=shuffle([it.a,...it.w]);
+  return{type:"mc",tag:"Wissen",text:it.q,ask:"",opts,ans:opts.indexOf(it.a),steps:[it.e]}}
+
+/* ---------- Aufgabenauswahl ---------- */
+const GEN={restore:genRestore,files:genFiles,size:genSize,time:genTime,gfs:genGfs,quiz:genQuiz};
+const POOLS={1:["restore","restore","restore","files","files","quiz","quiz","gfs"],2:["restore","restore","restore","files","files","quiz","quiz","size","size","time","gfs"],3:["restore","restore","restore","files","files","quiz","size","size","time","time","gfs"]};
+const TOPICS={restore:["restore"],files:["files"],calc:["size","time","gfs"],quiz:["quiz"],all:null};
+let lastType=null;
+function newQ(){
+  const lv=G.mode=="rush"?G.level:Math.min(4,1+Math.floor(G.solved/3));
+  const pool=(G.mode=="train"&&TOPICS[G.topic])||POOLS[Math.min(3,lv)];
+  let ty;do{ty=pick(pool)}while(pool.length>1&&ty==lastType&&ty!="restore"&&Math.random()<.8);lastType=ty;
+  G.Q=GEN[ty](lv);G.done=false;G.sel=[];G.t0=Date.now();render()}
+
+/* ---------- Darstellung ---------- */
+function render(){
+  const Q=G.Q;$("tag").textContent=Q.tag;$("qText").innerHTML=Q.text;$("ask").innerHTML=Q.ask;
+  $("fb").textContent="";$("fb").className="";$("steps").style.display="none";$("steps").innerHTML="";
+  const A=$("area");
+  if(Q.type=="seq"){
+    let h=`<div class="legend"><span><i style="background:var(--F)"></i>Vollsicherung</span><span><i style="background:var(--D)"></i>Differenziell</span><span><i style="background:var(--I)"></i>Inkrementell</span></div>`;
+    for(let w=0;w<2;w++){h+=`<div class="wk"><div class="wkl">Woche ${w+1}</div><div class="days" style="grid-template-columns:repeat(${Q.days},minmax(0,1fr))">`;
+      for(let d=0;d<Q.days;d++){const id=w*Q.days+d,t=Q.tapes[id];
+        const isCrash=id==Q.crashId,exists=id<Q.crashId||(isCrash&&Q.late);
+        h+=`<div class="cell${!exists&&!isCrash?" after":""}"><span class="dn">${DN[d]}</span>`;
+        if(exists){h+=id===Q.defect?`<button class="tape bad" disabled aria-label="${tapeName(t,Q.days)}, defekt">${TN[t.t]}<small>defekt</small></button>`
+            :`<button class="tape ${t.t}" data-id="${id}" aria-label="${TL[t.t]} ${DL[d]} Woche ${w+1}">${TN[t.t]}</button>`}
+        if(isCrash)h+=`<span class="crash">⚡ Ausfall<br>${Q.time}</span>`;
+        h+=`</div>`}
+      h+=`</div></div>`}
+    h+=`<div class="queue" id="queue"></div>`;A.innerHTML=h;
+    A.querySelectorAll(".tape[data-id]").forEach(b=>b.addEventListener("click",()=>{if(G.done)return;const id=+b.dataset.id;const i=G.sel.indexOf(id);if(i>=0)G.sel.splice(i,1);else G.sel.push(id);drawSel()}));
+    drawSel();acts([["Zurückspielen",check,"pri"],["Auswahl leeren",()=>{G.sel=[];drawSel()},"ghost"]]);
+  }else if(Q.type=="multi"){
+    let h=`<div class="tableWrap"><table class="ftab"><tr><th>Datei</th>${Q.s.map((t,i)=>`<th class="${i==Q.k?"ask":""}">${DN[i]}<br><span class="ty" style="background:var(--${t})">${TN[t]}</span></th>`).join("")}</tr>`;
+    Q.files.forEach((f,fi)=>{h+=`<tr><td>${f}</td>${Q.ch[fi].map((c,i)=>`<td class="${c?"ch":""}${i==Q.k?" ask":""}">${c?"✎":""}</td>`).join("")}</tr>`});
+    h+=`</table></div><div class="picks">${Q.files.map((f,i)=>`<button class="pick" data-i="${i}" aria-pressed="false">${f}</button>`).join("")}</div>`;
+    A.innerHTML=h;A.querySelectorAll(".pick").forEach(b=>b.addEventListener("click",()=>{if(G.done)return;const on=b.classList.toggle("on");b.setAttribute("aria-pressed",on)}));
+    acts([["Prüfen",check,"pri"]]);
+  }else if(Q.type=="num"){
+    A.innerHTML=`<form class="ans" id="form"><input id="inp" inputmode="decimal" autocomplete="off" aria-label="Antwort in ${Q.unit}"><span id="unit">${Q.unit}</span><button>Prüfen</button></form>`;
+    $("form").addEventListener("submit",e=>{e.preventDefault();if(!G.done)check()});acts([]);setTimeout(()=>$("inp").focus(),30);
+  }else{
+    A.innerHTML=`<div class="mc">${Q.opts.map((o,i)=>`<button data-i="${i}"><span class="k">${i+1}</span>${o}</button>`).join("")}</div>`;
+    A.querySelectorAll(".mc button").forEach(b=>b.addEventListener("click",()=>{if(!G.done)check(+b.dataset.i)}));acts([]);
+  }
+  hud()}
+function drawSel(){
+  const Q=G.Q;$("area").querySelectorAll(".tape[data-id]").forEach(b=>{const i=G.sel.indexOf(+b.dataset.id);b.classList.toggle("sel",i>=0);b.querySelector(".no")?.remove();if(i>=0)b.insertAdjacentHTML("beforeend",`<span class="no">${i+1}</span>`)});
+  $("queue").innerHTML=`<b>Reihenfolge:</b> `+(G.sel.length?G.sel.map((id,i)=>`<span class="chip ${Q.tapes[id].t}">${i+1}. ${tapeName(Q.tapes[id],Q.days)}</span>`).join(""):`<span class="empty">noch nichts gewählt – Bänder anklicken</span>`)}
+function acts(list){$("acts").innerHTML="";list.forEach(([t,f,c])=>{const b=document.createElement("button");b.textContent=t;if(c=="ghost")b.className="ghost";b.addEventListener("click",f);$("acts").appendChild(b)})}
+function parseNum(s){s=String(s).trim().replace(/[^\d,.\-]/g,"");if(!s)return NaN;
+  if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,"");return Number(s)}
+
+/* ---------- Prüfen ---------- */
+function check(arg){
+  const Q=G.Q;let ok=false,msg="";
+  if(Q.type=="seq"){
+    if(!G.sel.length){$("fb").className="no";$("fb").textContent="Wähle zuerst mindestens ein Band.";return}
+    ok=G.sel.length==Q.req.length&&G.sel.every((v,i)=>v==Q.req[i]);
+    if(!ok){const miss=Q.req.filter(i=>!G.sel.includes(i)),extra=G.sel.filter(i=>!Q.req.includes(i));
+      msg=!miss.length&&!extra.length?"Richtige Bänder, aber falsche Reihenfolge: zuerst die Vollsicherung, dann zeitlich aufsteigend.":
+        [miss.length?`Es fehlt: ${miss.map(i=>tapeName(Q.tapes[i],Q.days)).join(", ")}.`:"",extra.length?`Unnötig: ${extra.map(i=>tapeName(Q.tapes[i],Q.days)).join(", ")}.`:""].join(" ")}
+    $("area").querySelectorAll(".tape[data-id]").forEach(b=>{const id=+b.dataset.id;if(Q.req.includes(id))b.classList.add("hit");else if(G.sel.includes(id))b.classList.add("miss")});
+  }else if(Q.type=="multi"){
+    const on=[...$("area").querySelectorAll(".pick")].map(b=>b.classList.contains("on"));
+    ok=on.every((v,i)=>v==Q.ans[i]);
+    $("area").querySelectorAll(".pick").forEach((b,i)=>{if(Q.ans[i])b.classList.add("hit");else if(on[i])b.classList.add("miss")});
+    if(!ok)msg="Grün umrandet sind die Dateien, die auf das Band gehören.";
+  }else if(Q.type=="num"){
+    const v=parseNum($("inp").value);if(isNaN(v)){$("fb").className="no";$("fb").textContent="Bitte eine Zahl eingeben.";return}
+    ok=Math.abs(v-Q.ans)<=Q.tol+1e-9;if(!ok)msg=`Richtig wäre ${fmt(Q.ans)} ${Q.unit}.`;$("inp").disabled=true;
+  }else{
+    ok=arg==Q.ans;$("area").querySelectorAll(".mc button").forEach((b,i)=>{if(i==Q.ans)b.classList.add("hit");else if(i==arg)b.classList.add("miss")});
+    if(!ok)msg="Die richtige Antwort ist grün markiert.";
+  }
+  G.done=true;
+  if(ok){G.streak++;G.solved++;const lv=G.mode=="rush"?G.level:1;const pts=(100+25*(lv-1))*combo();G.score+=pts;pop("+"+pts);
+    $("fb").className="ok";$("fb").textContent=pick(["Daten gerettet!","Sauber zurückgespielt.","Richtig!","Bunker gesichert."]);
+    if(G.mode=="rush"){const nl=Math.min(4,1+Math.floor(G.solved/4));if(nl>G.level){G.level=nl;pop("Level "+nl)}}}
+  else{G.streak=0;$("fb").className="no";$("fb").textContent="Leider falsch. "+msg;if(G.mode=="rush")G.lives--}
+  $("steps").innerHTML=Q.steps.map(s=>`<li>${s}</li>`).join("");$("steps").style.display=ok&&G.mode=="rush"?"none":"block";
+  const out=G.mode=="rush"&&G.lives<=0;
+  acts(out?[["Auswertung",gameOver]]:[["Weiter",newQ],...(ok&&G.mode=="rush"?[["Lösungsweg",()=>{$("steps").style.display="block"},"ghost"]]:[])]);
+  hud();setTimeout(()=>$("acts").querySelector("button")?.focus(),30)}
+function combo(){return Math.min(5,1+Math.floor(G.streak/2))}
+function hud(){$("vScore").textContent=G.score;$("vCombo").textContent="×"+combo();
+  $("vLevel").textContent=G.mode=="rush"?G.level:G.mode=="train"?"∞":"–";
+  $("vLives").textContent=G.mode=="rush"?"▮".repeat(Math.max(0,G.lives))+"▯".repeat(3-Math.max(0,G.lives)):"∞"}
+function pop(t){const p=$("pop");p.textContent=t;p.classList.remove("go");void p.offsetWidth;p.classList.add("go")}
+
+/* ---------- Ablauf ---------- */
+function startRush(){G.mode="rush";G.lives=3;G.score=0;G.streak=0;G.level=1;G.solved=0;G.usedQuiz=[];hideOver();newQ()}
+function startTrain(t){G.mode="train";G.topic=t;G.lives=3;G.score=0;G.streak=0;G.level=1;G.solved=0;G.usedQuiz=[];hideOver();newQ()}
+function gameOver(){setTimeout(()=>window.Arcade&&Arcade.gameOver("backup-bunker",G.score),0);G.mode="over";const nb=G.score>best;if(nb){best=G.score;try{localStorage.setItem("bb-best",best)}catch(e){}}
+  const r=G.score>=4000?"Bunker-Kommandant":G.score>=2200?"Backup-Profi":G.score>=900?"Bandwart":"Datenverlust droht";
+  showOver(`<h2>Bunker verriegelt</h2><div class="big">${G.score} Pkt</div><p>${G.solved} Aufgaben gelöst, Level ${G.level}.${nb?" Neuer Rekord!":` Rekord: ${best}`}</p><p>Rang: <b>${r}</b></p><div id="lb"></div><div class="btns"><button id="oRush">Nochmal</button><button class="ghost" id="oMenu">Menü</button></div>`)}
+function menu(){G.mode="idle";hud();showOver(`<h2>Der Server ist ausgefallen</h2><p>Im Bunker liegen die Sicherungsbänder. Spiel die richtigen in der richtigen Reihenfolge zurück, finde heraus, was auf einem Band liegt, und rechne Speicherbedarf, Rücksicherungszeit und Bandanzahl.</p>
+  <p><b>Rush:</b> 3 Leben, jede falsche Antwort kostet eins. Alle 4 richtigen Antworten steigt das Level: mehr Bänder, gemischte Pläne, defekte Bänder.${best?` Rekord: <b>${best}</b>`:""}</p>
+  <div class="btns"><button id="oRush">Rush starten</button></div>
+  <p style="margin-top:16px"><b>Training</b> ohne Leben, mit Lösungsweg nach jeder Aufgabe:</p>
+  <div class="btns"><button class="ghost" data-t="restore">Rücksicherung</button><button class="ghost" data-t="files">Was liegt auf dem Band?</button><button class="ghost" data-t="calc">Rechnen</button><button class="ghost" data-t="quiz">Wissen</button><button class="ghost" data-t="all">Alles gemischt</button></div>`)}
+function showOver(h){$("overIn").innerHTML=h;$("over").style.display="flex";
+  $("oRush")?.addEventListener("click",startRush);$("oMenu")?.addEventListener("click",menu);
+  $("overIn").querySelectorAll("[data-t]").forEach(b=>b.addEventListener("click",()=>startTrain(b.dataset.t)));$("overIn").querySelector("button")?.focus()}
+function hideOver(){$("over").style.display="none"}
+$("bMenu").addEventListener("click",menu);
+document.addEventListener("keydown",e=>{if(!G.Q||G.mode=="idle"||G.mode=="over"||$("over").style.display=="flex")return;
+  if(G.Q.type=="mc"&&!G.done&&/^[1-4]$/.test(e.key))check(+e.key-1)});
+menu();
+</script>
+<script src="shared/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="shared/arcade.js"></script>
+</body>
+</html>
