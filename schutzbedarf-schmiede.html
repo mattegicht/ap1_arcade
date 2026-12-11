@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schutzbedarf-Schmiede</title>
+<meta name="claude:search" content="Ein Lernspiel zur IT-Sicherheit für die IT-Abschlussprüfung Teil 1. In der Schmiede erkennt man, welches Schutzziel (Vertraulichkeit, Integrität, Verfügbarkeit, Authentizität) ein Vorfall verletzt, stuft den Schutzbedarf nach BSI-Grundschutz ein (normal, hoch, sehr hoch), vererbt ihn nach dem Maximumprinzip von Anwendungen auf Server und Räume, sortiert technische und organisatorische Maßnahmen (TOM) und wählt passende Schutzmaßnahmen. Dazu Wissensfragen zu DSGVO und Grundschutz. Mit Rush-Modus, Training und Lösungsweg.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a gruff but fair forge master: short orders, every answer tempered with a reason
+   IDEA: security is forged: each incident is raw metal, the right goal, level and measure harden it
+   PICTURE: a dark smithy with glowing embers, an anvil logo, steel plates for answers that glow when struck right
+   COLOUR and TYPE: soot black and warm parchment, ember orange and molten gold, three level colours green/orange/red; Barlow Condensed + Barlow
+   LAYOUT: header with anvil and stats, one task plate in the middle, answers as steel buttons, worked solution under the plate */
+:root{color-scheme:light dark;--bg:light-dark(#f3eee7,#14100d);--panel:light-dark(#fffdf9,#201914);--ink:light-dark(#21170f,#f1e9df);--mute:light-dark(#6d5e50,#ab9d8f);--line:light-dark(#ddd2c4,#3a2e25);--soft:light-dark(#f7f1e9,#2a211b);--ember:#ff6a00;--gold:#ffb020;--n0:#2f9a57;--n1:#ee8a00;--n2:#d8322f;--gV:#3b6fd8;--gI:#8a4fd8;--gA:#17966a;--gAu:#b7791f;--ok:#2f9a57;--bad:#d8322f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1000px;margin:0 auto;padding:clamp(14px,3vw,28px) max(4vw,14px) 40px}
+header{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:end;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:12px}
+.logo svg{width:54px;height:54px;flex:none}
+h1{font:700 clamp(32px,5.4vw,52px)/.95 "Barlow Condensed",sans-serif;margin:0;text-transform:uppercase;letter-spacing:.5px}
+h1 span{color:var(--ember)}
+.heat{height:6px;margin:14px 0 0;border-radius:3px;background:linear-gradient(90deg,#5a1a00,var(--ember) 40%,var(--gold) 70%,#fff2c0)}
+.stats{display:flex;gap:20px;flex-wrap:wrap;align-items:end}
+.stat b{display:block;font:700 28px/1 "Barlow Condensed";font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat small{font-size:13px;color:var(--mute)}
+#vLives{color:var(--ember)}
+button{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 18px;border-radius:6px;border:2px solid var(--ink);background:var(--ink);color:var(--panel);cursor:pointer;white-space:nowrap}
+button.ghost{background:transparent;color:var(--ink)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:clamp(16px,2.6vw,28px);margin-top:18px;position:relative}
+#tag{display:inline-block;font:700 14px "Barlow Condensed";letter-spacing:1px;text-transform:uppercase;background:var(--ember);color:#fff;padding:3px 10px;border-radius:4px}
+#qText{font:500 clamp(18px,2.1vw,21px)/1.5 Barlow;margin:12px 0 4px}
+#qText .scene{display:block;border-left:5px solid var(--ember);background:var(--soft);padding:12px 16px;border-radius:0 8px 8px 0;margin-top:6px}
+#ask{font-weight:700;margin:10px 0 14px}
+/* mc */
+.mc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
+.mc.long{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.mc button{white-space:normal;text-align:left;line-height:1.35;padding:10px 14px;background:var(--soft);color:var(--ink);border:2px solid var(--line);min-height:58px;border-left-width:8px}
+.mc button .k{font:700 14px "Barlow Condensed";color:var(--mute);margin-right:8px}
+.mc button.g-V{border-left-color:var(--gV)}.mc button.g-I{border-left-color:var(--gI)}.mc button.g-A{border-left-color:var(--gA)}.mc button.g-Au{border-left-color:var(--gAu)}
+.mc button.l-0{border-left-color:var(--n0)}.mc button.l-1{border-left-color:var(--n1)}.mc button.l-2{border-left-color:var(--n2)}
+.mc button.hit{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--soft));box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 60%,transparent)}
+.mc button.miss{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--soft))}
+.mc button b{display:block;font:700 19px/1.1 "Barlow Condensed";text-transform:uppercase;letter-spacing:.3px}
+.mc button small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+/* bedarf */
+.apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px;margin-bottom:14px}
+.app{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.app.srv{border:2px dashed var(--mute);background:transparent}
+.app h4{margin:0 0 6px;font:700 18px/1.1 "Barlow Condensed";text-transform:uppercase}
+.app h4 small{font:500 13px Barlow;color:var(--mute);text-transform:none;margin-left:4px}
+.rt{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:14px}
+.chip{display:inline-block;padding:0 8px;border-radius:4px;color:#fff;font-weight:600;font-size:13px;line-height:20px;justify-self:start}
+.chip.l0{background:var(--n0)}.chip.l1{background:var(--n1)}.chip.l2{background:var(--n2)}
+.target{border:2px dashed var(--ember);border-radius:10px;padding:12px 14px;margin-top:10px}
+.target h4{margin:0 0 8px;font:700 20px "Barlow Condensed";text-transform:uppercase;color:var(--ember)}
+.trow{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)}
+.trow:first-of-type{border-top:0}
+.trow .gl{width:130px;font-weight:600}
+.trow .tg{display:flex;gap:6px;flex-wrap:wrap}
+.trow .tg button{min-height:38px;padding:0 12px;font-size:15px;background:transparent;color:var(--ink);border-color:var(--line)}
+.trow .tg button.on[data-v="0"]{background:var(--n0);border-color:var(--n0);color:#fff}.trow .tg button.on[data-v="1"]{background:var(--n1);border-color:var(--n1);color:#fff}.trow .tg button.on[data-v="2"]{background:var(--n2);border-color:var(--n2);color:#fff}
+.trow.right{box-shadow:inset 4px 0 0 var(--ok);padding-left:10px}.trow.wrong{box-shadow:inset 4px 0 0 var(--bad);padding-left:10px}
+.trow .why{flex-basis:100%;font-size:14px;color:var(--mute)}
+/* sort */
+.sortList{display:flex;flex-direction:column;gap:8px}
+.sitem{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.sitem .lab{font-weight:600}
+.sitem .tg{display:flex;gap:6px}
+.sitem .tg button{min-height:38px;padding:0 12px;font-size:15px;background:transparent;color:var(--ink);border-color:var(--line)}
+.sitem .tg button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.sitem.right{border-color:var(--ok);box-shadow:inset 4px 0 0 var(--ok)}.sitem.wrong{border-color:var(--bad);box-shadow:inset 4px 0 0 var(--bad)}
+.sitem .why{flex-basis:100%;font-size:14px;color:var(--mute)}
+#acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+#fb{margin-top:14px;min-height:26px;font-weight:700}
+#fb.ok{color:var(--ok)}#fb.no{color:var(--bad)}
+#sol{display:none;margin-top:10px;padding:14px 16px;background:var(--soft);border-left:4px solid var(--gold);border-radius:6px}
+#sol p{margin:6px 0}
+#over{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10;overflow:auto}
+#over .card{max-width:620px;width:100%;box-shadow:0 10px 0 var(--ember);margin:auto}
+#over h2{font:700 38px/1.05 "Barlow Condensed";margin:0 0 10px;text-transform:uppercase}
+#over p{margin:0 0 14px}
+#over .big{font:700 56px/1 "Barlow Condensed";margin:6px 0 10px;color:var(--ember)}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+#pop{position:fixed;left:50%;top:38%;translate:-50% 0;font:700 48px "Barlow Condensed";color:var(--gold);text-shadow:0 0 18px var(--ember),0 3px 0 #000a;pointer-events:none;opacity:0;z-index:20}
+#pop.go{animation:pop .9s ease-out}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}20%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:translateY(-50px)}}
+.card.spark{animation:spark .6s ease-out}
+@keyframes spark{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--gold) 80%,transparent)}100%{box-shadow:0 0 0 18px transparent}}
+@media(max-width:560px){.trow .gl{width:100%}}
+@media(prefers-reduced-motion:reduce){#pop.go,.card.spark{animation:none}}
+</style>
+</head>
+<body>
+<div id="arcade-bar" style="display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:8px max(4vw,14px) 0;font:600 14px system-ui,sans-serif"><a href="index.html" style="color:inherit;opacity:.75;padding:6px 0">← Alle Spiele</a><span id="arcade-account"></span></div>
+<div class="wrap">
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 20h40c0 8 6 10 14 10v4H44l-4 8h6v6H18v-6h6l-4-8H10c-3 0-4-4-4-6z" fill="currentColor"/><path d="M30 6l3 7 7-2-4 6 6 4-8 0-1 6-3-6-6 3 2-7-6-3 8-1z" fill="#ff6a00"/></svg>
+    <h1>Schutzbedarf-<br><span>Schmiede</span></h1>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="vLives">●●●</b><small>Leben</small></div>
+    <div class="stat"><b id="vScore">0</b><small>Punkte</small></div>
+    <div class="stat"><b id="vCombo">×1</b><small>Combo</small></div>
+    <div class="stat"><b id="vLevel">–</b><small>Hitze</small></div>
+    <button class="ghost" id="bMenu">Menü</button>
+  </div>
+</header>
+<div class="heat"></div>
+
+<section class="card" id="plate" aria-live="polite">
+  <span id="tag">Bereit</span>
+  <div id="qText">Wähle im Menü einen Modus.</div>
+  <div id="ask"></div>
+  <div id="area"></div>
+  <div id="fb" role="status"></div>
+  <div id="sol"></div>
+  <div id="acts"></div>
+</section>
+</div>
+
+<div id="over"><div class="card" id="overIn"></div></div>
+<div id="pop"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let best=0;try{best=+localStorage.getItem("ss-best")||0}catch(e){}
+
+const GOAL={V:["Vertraulichkeit","Nur Befugte dürfen Daten sehen."],I:["Integrität","Daten sind vollständig und unverändert."],A:["Verfügbarkeit","Daten und Systeme sind nutzbar, wenn man sie braucht."],Au:["Authentizität","Absender, Gegenstelle oder Daten sind echt."]};
+const LVL=["normal","hoch","sehr hoch"];
+const LVLD=["Schäden sind begrenzt und überschaubar.","Schäden können beträchtlich sein.","Schäden können existenzbedrohend oder katastrophal sein."];
+const G3=["Vertraulichkeit","Integrität","Verfügbarkeit"];
+
+/* ---------- 1. Welches Schutzziel? ---------- */
+const SZ=[
+ ["Ein Notebook mit unverschlüsselten Patientendaten wird aus dem Auto einer Ärztin gestohlen.","V","Unbefugte können die Patientendaten lesen."],
+ ["Ein Mitarbeiter schickt die Gehaltsliste versehentlich an den gesamten E-Mail-Verteiler.","V","Kollegen sehen Daten, die nicht für sie bestimmt sind."],
+ ["Im offenen Gäste-WLAN liest ein Angreifer die unverschlüsselten Anmeldedaten eines Kollegen mit.","V","Mitlesen verletzt die Vertraulichkeit, solange nichts verändert wird."],
+ ["Ausgedruckte Kundenverträge liegen tagelang offen am Netzwerkdrucker im Flur.","V","Jeder, der vorbeikommt, kann die Verträge lesen."],
+ ["Ein Praktikant hat Lesezugriff auf den Ordner mit den Personalakten, obwohl er ihn nicht braucht.","V","Zu weit gefasste Rechte: Unbefugte können vertrauliche Daten einsehen."],
+ ["Durch eine falsch konfigurierte Cloud-Freigabe sind interne Angebote öffentlich im Internet abrufbar.","V","Die Angebote sind für jeden lesbar."],
+ ["Ein Dienstleister entsorgt alte Server-Festplatten ungelöscht im Altmetall-Container.","V","Wer die Platten findet, kann die Daten auslesen."],
+ ["Ein Virus verändert unbemerkt Beträge in der Buchhaltungsdatenbank.","I","Die Daten sind nicht mehr korrekt."],
+ ["Ein Azubi überschreibt versehentlich die aktuelle Preisliste mit einer alten Version.","I","Der Inhalt ist falsch, obwohl die Datei weiter verfügbar ist."],
+ ["Ein Angreifer ändert bei einer Überweisung unterwegs im Netzwerk die IBAN des Empfängers.","I","Die Daten wurden auf dem Übertragungsweg manipuliert."],
+ ["Beim Datenimport werden in der Kundendatenbank alle Postleitzahlen auf vier Stellen abgeschnitten.","I","Die Daten sind unvollständig und damit falsch."],
+ ["Ein Schüler verschafft sich Zugang zum Schulverwaltungsprogramm und ändert seine Noten.","I","Unbefugte Änderung von Daten verletzt die Integrität."],
+ ["Eine heruntergeladene ISO-Datei passt nicht mehr zum veröffentlichten SHA-256-Hashwert.","I","Ein abweichender Hashwert zeigt, dass die Datei verändert wurde."],
+ ["Ein Stromausfall legt den Server der Arztpraxis für einen halben Tag lahm.","A","Das System ist nicht nutzbar, wenn es gebraucht wird."],
+ ["Ransomware verschlüsselt alle Dateien auf dem Fileserver, niemand kann mehr arbeiten.","A","Die Daten sind für die Firma nicht mehr nutzbar. (Werden sie zusätzlich gestohlen, ist auch die Vertraulichkeit verletzt.)"],
+ ["Ein DDoS-Angriff macht den Webshop stundenlang unerreichbar.","A","Der Dienst steht den Kunden nicht zur Verfügung."],
+ ["Die einzige Festplatte im Server fällt aus, ein Backup gibt es nicht.","A","Die Daten sind nicht mehr nutzbar."],
+ ["Bei Bauarbeiten durchtrennt ein Bagger die Glasfaserleitung, der Standort ist offline.","A","Dienste und Daten sind nicht erreichbar."],
+ ["Die Lizenz der Praxissoftware läuft ab, das Programm startet nicht mehr.","A","Die Software steht nicht zur Verfügung."],
+ ["Die Klimaanlage im Serverraum fällt aus, die Server schalten sich wegen Überhitzung ab.","A","Die Systeme fallen aus."],
+ ["Eine E-Mail gibt sich als Nachricht der Geschäftsführerin aus und verlangt eine dringende Überweisung.","Au","Der Absender ist gefälscht (CEO-Fraud). Die Echtheit des Absenders ist verletzt."],
+ ["Ein Angreifer stellt einen WLAN-Zugangspunkt mit demselben Namen wie das Firmen-WLAN auf.","Au","Die Gegenstelle gibt sich als echtes Firmen-WLAN aus (Evil Twin)."],
+ ["Eine Webseite mit gefälschtem Zertifikat gibt sich als Online-Banking der Hausbank aus.","Au","Die Identität der Webseite ist nicht echt."],
+ ["Ein angebliches Update kommt von einem fremden Server und ist nicht vom Hersteller signiert.","Au","Man kann nicht prüfen, ob das Update wirklich vom Hersteller stammt."]];
+function genZiel(lv){const four=lv>=3||G.mode=="train";const pool=SZ.filter(s=>four||s[1]!="Au");const s=pick(pool);const keys=four?["V","I","A","Au"]:["V","I","A"];
+  return{type:"mc",tag:"Schutzziel",text:`<span class="scene">${esc(s[0])}</span>`,ask:"Welches Schutzziel ist vor allem verletzt?",
+   opts:keys.map(k=>`<b>${GOAL[k][0]}</b><small>${GOAL[k][1]}</small>`),cls:keys.map(k=>"g-"+k),ans:keys.indexOf(s[1]),e:`<b>${GOAL[s[1]][0]}</b>: ${esc(s[2])}`}}
+
+/* ---------- 2. Schutzbedarf ---------- */
+const STUFE=[
+ ["Die Speisekarte der Kantine im Intranet ist einen Tag lang nicht abrufbar.",0,"Ärgerlich, aber niemand kommt zu Schaden."],
+ ["Die interne Telefonliste einer Abteilung wird einem Besucher bekannt.",0,"Kaum Schaden, die Nummern sind ohnehin vielen bekannt."],
+ ["Ein Etagendrucker fällt für einen Tag aus, im Nachbarraum steht ein zweiter.",0,"Es gibt einen einfachen Ausweichweg."],
+ ["Im Mitarbeiter-Newsletter steht ein Tippfehler, der Inhalt bleibt verständlich.",0,"Keine spürbaren Folgen."],
+ ["Das Wiki mit Kochrezepten der Belegschaft verliert die Änderungen eines Tages.",0,"Geringer, leicht behebbarer Schaden."],
+ ["Der Webshop eines mittelgroßen Händlers fällt zwei Tage aus, Umsatz und Ansehen leiden spürbar.",1,"Beträchtlicher finanzieller Schaden und Imageschaden, aber nicht existenzbedrohend."],
+ ["Adressen und Bestellhistorie von Kunden gelangen an Dritte, ein Bußgeld nach DSGVO droht.",1,"Personenbezogene Daten, Bußgeld und Vertrauensverlust: beträchtlich."],
+ ["Das Warenwirtschaftssystem ist einen Tag gestört, viele Lieferungen verspäten sich.",1,"Beträchtliche Auswirkungen auf das Geschäft und die Kunden."],
+ ["Die Gehälter aller Mitarbeitenden werden im Kollegenkreis bekannt.",1,"Verletzung von Persönlichkeitsrechten, Betriebsfrieden gestört: beträchtlich."],
+ ["Ein Fehler in der Zeiterfassung verfälscht die Arbeitszeiten eines Monats für alle Angestellten.",1,"Falsche Lohnabrechnungen, viel Korrekturaufwand und Ärger: beträchtlich."],
+ ["Die Steuerung einer Infusionspumpe im Krankenhaus liefert falsche Werte, Patienten sind in Gefahr.",2,"Gefahr für Leib und Leben: katastrophal."],
+ ["Die Kontodaten und Kontostände aller Kunden einer Bank werden im Internet veröffentlicht.",2,"Massiver Schaden für sehr viele Betroffene, existenzbedrohend für die Bank."],
+ ["Der einzige Produktionsserver eines kleinen Betriebs ist zwei Wochen ausgefallen, die Insolvenz droht.",2,"Existenzbedrohender Schaden."],
+ ["Gesundheitsdaten tausender Patienten einer Klinik werden im Darknet angeboten.",2,"Besonders schützenswerte Daten nach Art. 9 DSGVO in großer Menge: katastrophal."],
+ ["Die Stellwerkssteuerung einer Bahnstrecke zeigt manipulierte Signale an.",2,"Gefahr für Menschenleben: katastrophal."]];
+function genStufe(){const s=pick(STUFE);return{type:"mc",tag:"Schutzbedarf einstufen",text:`<span class="scene">${esc(s[0])}</span>`,ask:"Welche Schutzbedarfskategorie nach BSI passt zu diesem Schaden?",
+  opts:LVL.map((l,i)=>`<b>${l}</b><small>${LVLD[i]}</small>`),cls:["l-0","l-1","l-2"],ans:s[1],e:`<b>${LVL[s[1]]}</b>: ${esc(s[2])} BSI: „${LVLD[s[1]]}“`}}
+
+const APPS=[["Patientenverwaltung",[2,2,1]],["Lohnbuchhaltung",[2,2,1]],["Webshop",[1,1,2]],["E-Mail",[1,1,1]],["Intranet mit Speiseplan",[0,0,0]],["Zeiterfassung",[1,1,0]],["Warenwirtschaft",[1,2,1]],["Druckdienst",[0,0,1]],["Telefonanlage (VoIP)",[1,0,2]],["Kundendatenbank (CRM)",[2,1,1]],["Quellcode-Ablage",[2,1,1]],["Online-Terminbuchung",[1,1,2]],["Wiki",[0,1,0]],["Videoüberwachung",[2,1,1]],["Produktionssteuerung",[0,2,2]],["Bewerbermanagement",[2,1,0]]];
+const mx=list=>[0,1,2].map(g=>Math.max(...list.map(r=>r[g])));
+function genBedarf(lv){
+  for(let t=0;t<200;t++){const n=lv==1?2:3;const apps=shuffle(APPS).slice(0,n);const srv=mx(apps.map(a=>a[1]));
+    if(srv.every(v=>v==2)&&Math.random()<.8)continue;
+    // nicht trivial: mindestens ein Ziel, bei dem nicht die erste App das Maximum hat
+    if(srv.every((v,g)=>apps[0][1][g]==v))continue;
+    const Q={type:"bedarf",tag:"Schutzbedarf vererben",apps,targets:[{name:"Server SRV-01",ans:srv,from:apps.map(a=>a[0]),vals:apps.map(a=>a[1])}]};
+    Q.text=`Auf dem Server <b>SRV-01</b> laufen ${n} Anwendungen. Ihr Schutzbedarf ist schon festgelegt.`;
+    if(lv>=3){const other=shuffle(APPS.filter(a=>!apps.includes(a))).slice(0,2);const srv2=mx(other.map(a=>a[1]));const room=mx([srv,srv2]);
+      if(room.every((v,g)=>v==srv[g])&&Math.random()<.7)continue;
+      Q.srv2=srv2;Q.srv2apps=other.map(a=>a[0]);
+      Q.targets.push({name:"Serverraum",ans:room,from:["SRV-01","SRV-02"],vals:[srv,srv2]});
+      Q.text+=` Im selben <b>Serverraum</b> steht auch <b>SRV-02</b> (${other.map(a=>esc(a[0])).join(", ")}), der bereits eingestuft ist.`;
+      Q.ask="Bestimme den Schutzbedarf von SRV-01 und vom Serverraum."}
+    else Q.ask="Bestimme den Schutzbedarf von SRV-01 für jedes Schutzziel.";
+    return Q}
+  return genBedarf(1)}
+
+/* ---------- 3. Maßnahmen ---------- */
+const TOM=[["Firewall am Internetzugang","tech","Eine technische Einrichtung filtert den Datenverkehr."],["Festplattenverschlüsselung auf Notebooks","tech","Wird von Software umgesetzt."],["Zutritt zum Serverraum per Chipkarte","tech","Ein technisches Schließsystem kontrolliert den Zutritt."],["Unterbrechungsfreie Stromversorgung (USV)","tech","Ein Gerät überbrückt Stromausfälle."],["RAID 1 im Server","tech","Hardware oder Software spiegelt die Daten."],["Virenscanner mit automatischen Updates","tech","Software prüft auf Schadcode."],["Zwei-Faktor-Authentisierung","tech","Das System verlangt technisch einen zweiten Faktor."],["Automatische Bildschirmsperre nach 5 Minuten","tech","Das Betriebssystem setzt sie durch."],["Tägliches automatisches Backup","tech","Software sichert die Daten."],["Videoüberwachung am Eingang","tech","Kameras und Rekorder sind Technik."],
+ ["Passwortrichtlinie im Mitarbeiterhandbuch","org","Eine Regel, die Menschen befolgen sollen."],["Jährliche Schulung zu Phishing","org","Sensibilisierung von Menschen, keine Technik."],["Clean-Desk-Regel","org","Eine Verhaltensregel für den Arbeitsplatz."],["Vier-Augen-Prinzip bei Überweisungen","org","Ein festgelegter Ablauf mit zwei Personen."],["Notfallhandbuch mit Ansprechpartnern","org","Ein Dokument, das Abläufe regelt."],["Besucher melden sich am Empfang an und werden begleitet","org","Eine Regel für den Ablauf im Haus."],["Berechtigungskonzept nach dem Need-to-know-Prinzip","org","Ein Konzept legt fest, wer was darf. (Die Umsetzung im System ist dann technisch.)"],["Verpflichtung auf Vertraulichkeit im Arbeitsvertrag","org","Eine vertragliche Regelung."],["Schlüsselbuch für die Ausgabe von Büroschlüsseln","org","Eine Dokumentation von Abläufen."],["Regelung zur Vernichtung von Akten","org","Eine Arbeitsanweisung."]];
+function genTom(lv){const n=lv==1?4:lv==2?5:6;let items;do{items=shuffle(TOM).slice(0,n)}while(items.every(x=>x[1]==items[0][1]));
+  return{type:"sort",tag:"TOM sortieren",items,labels:{tech:"technisch",org:"organisatorisch"},text:"Technische und organisatorische Maßnahmen (TOM) sind laut DSGVO Pflicht. <b>Technisch</b>: von Hard- oder Software umgesetzt. <b>Organisatorisch</b>: Regeln, Abläufe, Schulungen.",ask:"Ordne jede Maßnahme zu."}}
+const MZ=[["Festplattenverschlüsselung","V","Gestohlene Datenträger sind ohne Schlüssel nicht lesbar."],["Unterbrechungsfreie Stromversorgung (USV)","A","Überbrückt Stromausfälle, das System bleibt nutzbar."],["RAID 1 (Spiegelung)","A","Fällt eine Platte aus, läuft das System weiter."],["Regelmäßiges Backup","A","Daten lassen sich nach einem Verlust wiederherstellen."],["Hashwert einer Datei vergleichen","I","Erkennt jede Veränderung der Datei."],["Zugriffsrechte nach dem Need-to-know-Prinzip","V","Nur wer Daten braucht, darf sie sehen."],["Redundante Internetanbindung über zwei Anbieter","A","Fällt eine Leitung aus, bleibt der Standort online."],["Sichtschutzfolie auf dem Notebook","V","Mitreisende können den Bildschirm nicht mitlesen."],["Klimatisierung des Serverraums","A","Verhindert Ausfälle durch Überhitzung."],["Protokollierung aller Änderungen an Datensätzen","I","Änderungen sind nachvollziehbar, Manipulationen fallen auf."],["Prüfsummen (CRC) bei der Datenübertragung","I","Übertragungsfehler werden erkannt."],["Clean-Desk-Regel","V","Keine vertraulichen Unterlagen offen liegen lassen."],["TLS-Verschlüsselung für den Webshop","V","Niemand kann die Übertragung mitlesen. (TLS schützt zusätzlich Integrität und Authentizität.)"],["Server-Zertifikat einer vertrauenswürdigen CA","Au","Bestätigt, dass der Server wirklich zur Firma gehört."],["Digitale Signatur einer E-Mail","Au","Weist den Absender nach (und zeigt Veränderungen an)."],["Löschkonzept und sichere Datenträgervernichtung","V","Alte Daten gelangen nicht in falsche Hände."]];
+function genMz(lv){const four=lv>=3||G.mode=="train";const pool=MZ.filter(s=>four||s[1]!="Au");const s=pick(pool);const keys=four?["V","I","A","Au"]:["V","I","A"];
+  return{type:"mc",tag:"Maßnahme und Schutzziel",text:`<span class="scene">Maßnahme: <b>${esc(s[0])}</b></span>`,ask:"Welches Schutzziel schützt diese Maßnahme vor allem?",opts:keys.map(k=>`<b>${GOAL[k][0]}</b><small>${GOAL[k][1]}</small>`),cls:keys.map(k=>"g-"+k),ans:keys.indexOf(s[1]),e:`<b>${GOAL[s[1]][0]}</b>: ${esc(s[2])}`}}
+const TM=[
+ ["Der Server soll einen kurzen Stromausfall überstehen und danach geordnet herunterfahren können.","USV","RAID 0 einrichten","Firewall-Regeln verschärfen","Virenscanner installieren","Eine USV überbrückt den Ausfall und löst das Herunterfahren aus."],
+ ["Auf Dienstreisen werden immer wieder Notebooks gestohlen. Die Daten darauf sollen geschützt sein.","Festplattenverschlüsselung","USV für jedes Notebook","RAID 1 im Notebook","Clean-Desk-Regel","Ohne Schlüssel sind die Daten auf der gestohlenen Platte nicht lesbar."],
+ ["Mitarbeiter geben ihre Passwörter auf Phishing-Seiten ein. Angreifer sollen sich trotzdem nicht anmelden können.","Zwei-Faktor-Authentisierung","Passwörter alle 30 Tage ändern","Längere Passwörter erzwingen","Bildschirmsperre nach 5 Minuten","Mit dem Passwort allein fehlt dem Angreifer der zweite Faktor."],
+ ["Fällt eine Festplatte im Server aus, soll der Betrieb ohne Unterbrechung weiterlaufen.","RAID 1","Wöchentliches Backup auf USB-Platte","RAID 0","Festplattenverschlüsselung","RAID 1 spiegelt die Daten, das System läuft mit der zweiten Platte weiter. Ein Backup braucht eine Wiederherstellung."],
+ ["Ransomware hat alle Dateien und die gespiegelte Platte verschlüsselt. Wie bekommt man die Daten zurück?","Offline-Backup zurückspielen","RAID 1 neu synchronisieren","USV einschalten","Lösegeld zahlen","Nur ein Backup, das vom Netz getrennt war, ist sicher vor der Verschlüsselung. RAID spiegelt die Schäden mit."],
+ ["Viele Mitarbeitende klicken auf Links in Phishing-Mails.","Awareness-Schulung","Stärkere Firewall","Größerer Mail-Speicher","RAID 5","Gegen Social Engineering hilft vor allem, Menschen zu sensibilisieren."],
+ ["Besucher laufen unbegleitet durch das Bürogebäude bis zum Serverraum.","Besucheranmeldung mit Begleitung","Virenscanner auf allen PCs","VPN für alle Besucher","Backup des Serverraums","Eine organisatorische Zutrittsregel löst das Problem."],
+ ["Außendienstmitarbeiter greifen aus Hotel-WLANs auf das Firmennetz zu.","VPN","USV","RAID 1","Clean-Desk-Regel","Ein VPN verschlüsselt den Tunnel durch das unsichere WLAN."],
+ ["Man will erkennen, ob eine Datei beim Herunterladen verändert wurde.","Hashwert vergleichen","Datei komprimieren","Datei in die Cloud kopieren","Datei umbenennen","Stimmt der Hashwert nicht, wurde die Datei verändert."],
+ ["Ein ausgeschiedener Mitarbeiter kann sich Wochen später noch per VPN anmelden.","Konto beim Austritt sofort sperren","Mehr Speicherplatz einplanen","Neue Firewall kaufen","VPN-Passwort verlängern","Ein geregelter Austrittsprozess entzieht alle Rechte."],
+ ["Der Webshop soll gegen den Ausfall eines einzelnen Servers abgesichert werden.","Zweiten Server mit Lastverteilung","Festplattenverschlüsselung","Awareness-Schulung","Passwortrichtlinie","Redundanz erhöht die Verfügbarkeit."],
+ ["Nach einem Brand im Serverraum sollen die Daten trotzdem noch vorhanden sein.","Backup an einem anderen Standort","RAID 1 im selben Server","USV","Zweiter Server im selben Raum","Nur eine Kopie außerhalb des Gebäudes übersteht den Brand (3-2-1-Regel)."]];
+function genTm(){const s=pick(TM);const opts=shuffle(s.slice(1,5));return{type:"mc",long:true,tag:"Passende Maßnahme",text:`<span class="scene">${esc(s[0])}</span>`,ask:"Welche Maßnahme hilft am besten?",opts:opts.map(esc),ans:opts.indexOf(s[1]),e:`<b>${esc(s[1])}</b>: ${esc(s[5])}`}}
+
+/* ---------- 4. Wissen ---------- */
+const QUIZ=[
+ {q:"Welche drei Schutzziele bilden die Grundlage der Informationssicherheit?",a:"Vertraulichkeit, Integrität, Verfügbarkeit",w:["Verschlüsselung, Firewall, Backup","Datenschutz, Datensicherheit, Datensparsamkeit","Authentizität, Anonymität, Aktualität"],e:"Englisch CIA: Confidentiality, Integrity, Availability."},
+ {q:"Was beschreibt das Maximumprinzip bei der Schutzbedarfsfeststellung?",a:"Ein System erbt den höchsten Schutzbedarf der Anwendungen, die darauf laufen",w:["Der Schutzbedarf ist immer „sehr hoch“","Man nimmt den Durchschnitt aller Anwendungen","Der Schutzbedarf richtet sich nach dem teuersten Gerät"],e:"Der Schutzbedarf vererbt sich von Anwendungen auf IT-Systeme, Räume und Netze."},
+ {q:"Was ist der Kumulationseffekt?",a:"Viele Anwendungen mit normalem Schutzbedarf auf einem System können zusammen einen höheren Schutzbedarf ergeben",w:["Backups sammeln sich über die Zeit an","Mehrere Firewalls verstärken sich","Ein Server mit hohem Schutzbedarf senkt den Bedarf der Anwendungen"],e:"Fallen viele kleine Dienste gleichzeitig aus, kann der Gesamtschaden beträchtlich sein."},
+ {q:"Was ist der Verteilungseffekt?",a:"Läuft eine Anwendung redundant auf mehreren Systemen, kann der Schutzbedarf eines einzelnen Systems niedriger sein",w:["Daten werden auf viele Nutzer verteilt","Der Schutzbedarf steigt mit jedem weiteren Server","Ein Virus verteilt sich im Netz"],e:"Typisch bei Verfügbarkeit: fällt ein Server aus, übernimmt der andere."},
+ {q:"Welche Schutzbedarfskategorien kennt der BSI-Grundschutz?",a:"normal, hoch, sehr hoch",w:["niedrig, mittel, hoch","grün, gelb, rot","1 bis 6 wie Schulnoten"],e:"normal = begrenzt und überschaubar, hoch = beträchtlich, sehr hoch = existenzbedrohend oder katastrophal."},
+ {q:"Wer gibt den IT-Grundschutz heraus?",a:"Das Bundesamt für Sicherheit in der Informationstechnik (BSI)",w:["Die IHK","Die Europäische Zentralbank","Der TÜV"],e:"Das IT-Grundschutz-Kompendium enthält Bausteine und Anforderungen für typische IT-Systeme."},
+ {q:"Was sind personenbezogene Daten laut DSGVO?",a:"Alle Informationen, die sich auf eine identifizierte oder identifizierbare Person beziehen",w:["Nur Name und Adresse","Nur Daten von Kunden, nicht von Mitarbeitern","Nur Daten, die auf Papier stehen"],e:"Dazu zählen z. B. auch IP-Adressen, Kfz-Kennzeichen oder Personalnummern."},
+ {q:"Welche Daten gehören zu den besonderen Kategorien nach Art. 9 DSGVO?",a:"Gesundheitsdaten",w:["Die Postanschrift","Die Lieferadresse","Die Bestellnummer"],e:"Weitere: ethnische Herkunft, politische Meinung, Religion, Gewerkschaft, Genetik, Biometrie, Sexualleben."},
+ {q:"Was ist der Unterschied zwischen Datenschutz und Datensicherheit?",a:"Datenschutz schützt Personen vor Missbrauch ihrer Daten, Datensicherheit schützt alle Daten vor Verlust und Manipulation",w:["Es gibt keinen Unterschied","Datenschutz betrifft nur Papier, Datensicherheit nur Computer","Datensicherheit ist ein Gesetz, Datenschutz eine Norm"],e:"Datensicherheit ist ein Mittel, um Datenschutz umzusetzen."},
+ {q:"Innerhalb welcher Frist muss eine Datenpanne der Aufsichtsbehörde gemeldet werden?",a:"72 Stunden",w:["24 Stunden","14 Tage","Gar nicht, nur den Betroffenen"],e:"Art. 33 DSGVO: möglichst binnen 72 Stunden nach Bekanntwerden."},
+ {q:"Was bedeutet Pseudonymisierung?",a:"Daten werden einem Kennzeichen statt dem Namen zugeordnet, der Bezug lässt sich mit Zusatzwissen wiederherstellen",w:["Daten werden endgültig gelöscht","Der Personenbezug ist für immer entfernt","Daten werden in ein anderes Land übertragen"],e:"Bei Anonymisierung lässt sich der Bezug dagegen nicht mehr herstellen."},
+ {q:"Welcher Grundsatz der DSGVO besagt, nur so viele Daten zu erheben wie nötig?",a:"Datenminimierung",w:["Rechenschaftspflicht","Speicherbegrenzung","Zweckentfremdung"],e:"Art. 5 DSGVO: angemessen, erheblich und auf das notwendige Maß beschränkt."},
+ {q:"Ab wann muss ein Unternehmen in der Regel einen Datenschutzbeauftragten benennen?",a:"Wenn mindestens 20 Personen ständig personenbezogene Daten automatisiert verarbeiten",w:["Ab 500 Mitarbeitenden","Nur bei Behörden","Ab einem Umsatz von 1 Mio. €"],e:"§ 38 BDSG. Bei besonders riskanter Verarbeitung auch schon früher."},
+ {q:"Welche drei Faktorarten gibt es bei der Authentifizierung?",a:"Wissen, Besitz, Biometrie (Sein)",w:["Name, Passwort, PIN","Benutzer, Gruppe, Rolle","Hash, Salt, Pepper"],e:"Zwei-Faktor heißt: zwei verschiedene Arten, z. B. Passwort + Smartphone."},
+ {q:"Was bedeutet Verbindlichkeit (Nichtabstreitbarkeit)?",a:"Ein Absender kann nicht bestreiten, eine Nachricht verschickt zu haben",w:["Ein Vertrag ist immer gültig","Die Daten sind immer verfügbar","Eine Nachricht ist verschlüsselt"],e:"Wird z. B. mit digitalen Signaturen erreicht."},
+ {q:"Warum ist ein Hashwert keine Verschlüsselung?",a:"Er lässt sich nicht zurückrechnen, er dient zum Prüfen auf Veränderung",w:["Weil er zu kurz ist","Weil er nur mit Passwort funktioniert","Weil er immer öffentlich ist"],e:"Hashfunktionen sind Einwegfunktionen. Verschlüsselung lässt sich mit dem Schlüssel umkehren."},
+ {q:"Was beschreibt die 3-2-1-Regel?",a:"3 Kopien der Daten, auf 2 verschiedenen Medien, 1 davon außer Haus",w:["3 Server, 2 Firewalls, 1 Admin","3 Passwörter, 2 Faktoren, 1 Konto","3 RAID-Platten, 2 Spiegel, 1 Ersatz"],e:"So überstehen die Daten auch Brand, Diebstahl oder Ransomware."}];
+function genQuiz(){if(G.usedQuiz.length>=QUIZ.length)G.usedQuiz=[];let i;do{i=R(0,QUIZ.length-1)}while(G.usedQuiz.includes(i));G.usedQuiz.push(i);
+  const it=QUIZ[i],opts=shuffle([it.a,...it.w]);return{type:"mc",long:true,tag:"Wissen",text:esc(it.q),ask:"",opts:opts.map(esc),ans:opts.indexOf(it.a),e:it.e}}
+
+/* ---------- Ablauf ---------- */
+let G={mode:"idle",lives:3,score:0,streak:0,level:1,solved:0,Q:null,done:true,topic:"all",usedQuiz:[]};
+const POOL=["ziel","ziel","stufe","bedarf","bedarf","tom","mz","tm","quiz"];
+const TOP={ziel:["ziel"],bedarf:["stufe","bedarf","bedarf"],mass:["tom","mz","tm"],quiz:["quiz"],all:null};
+const GEN={ziel:genZiel,stufe:genStufe,bedarf:genBedarf,tom:genTom,mz:genMz,tm:genTm,quiz:genQuiz};
+let lastType="";
+function newQ(){const lv=G.mode=="rush"?G.level:Math.min(4,1+Math.floor(G.solved/3));const pool=(G.mode=="train"&&TOP[G.topic])||POOL;
+  let ty;do{ty=pick(pool)}while(pool.length>1&&ty==lastType);lastType=ty;G.Q=GEN[ty](lv);G.done=false;render()}
+function tg(labels,attr){return `<span class="tg" role="group">${labels.map(([v,t])=>`<button class="ghost" data-v="${v}" aria-pressed="false">${t}</button>`).join("")}</span>`}
+function chip(v){return `<span class="chip l${v}">${LVL[v]}</span>`}
+function render(){const Q=G.Q;$("tag").textContent=Q.tag;$("qText").innerHTML=Q.text;$("ask").innerHTML=Q.ask;$("fb").textContent="";$("fb").className="";$("sol").style.display="none";$("sol").innerHTML="";
+  const A=$("area");let h="";
+  if(Q.type=="mc"){h=`<div class="mc${Q.long?" long":""}">${Q.opts.map((o,i)=>`<button data-i="${i}" class="${Q.cls?Q.cls[i]:""}"><span class="k">${i+1}</span>${o}</button>`).join("")}</div>`}
+  else if(Q.type=="sort"){h=`<div class="sortList">${Q.items.map((it,i)=>`<div class="sitem" data-i="${i}"><span class="lab">${esc(it[0])}</span>${tg(Object.entries(Q.labels))}</div>`).join("")}</div>`}
+  else{h=`<div class="apps">${Q.apps.map(a=>`<div class="app"><h4>${esc(a[0])}</h4><div class="rt">${G3.map((g,i)=>`<span>${g}</span>${chip(a[1][i])}`).join("")}</div></div>`).join("")}
+    ${Q.srv2?`<div class="app srv"><h4>SRV-02 <small>Server, bereits eingestuft</small></h4><div class="rt">${G3.map((g,i)=>`<span>${g}</span>${chip(Q.srv2[i])}`).join("")}</div></div>`:""}</div>`;
+    h+=Q.targets.map((t,ti)=>`<div class="target" data-t="${ti}"><h4>${esc(t.name)}</h4>${G3.map((g,gi)=>`<div class="trow" data-g="${gi}"><span class="gl">${g}</span>${tg(LVL.map((l,i)=>[i,l]))}</div>`).join("")}</div>`).join("")}
+  A.innerHTML=h;
+  A.querySelectorAll(".tg button").forEach(b=>b.addEventListener("click",()=>{if(G.done)return;b.parentNode.querySelectorAll("button").forEach(x=>{const on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-pressed",on)})}));
+  A.querySelectorAll(".mc button").forEach(b=>b.addEventListener("click",()=>{if(!G.done)check(+b.dataset.i)}));
+  acts(Q.type=="mc"?[]:[["Prüfen",()=>{if(!G.done)check()}]]);hud();
+  window.scrollTo({top:0,behavior:"smooth"})}
+function acts(list){$("acts").innerHTML="";list.forEach(([t,f,c])=>{const b=document.createElement("button");b.textContent=t;if(c=="ghost")b.className="ghost";b.addEventListener("click",f);$("acts").appendChild(b)})}
+function check(arg){const Q=G.Q;let ok=true,msg="",sol="";
+  if(Q.type=="mc"){ok=arg===Q.ans;$("area").querySelectorAll(".mc button").forEach((b,i)=>{if(i==Q.ans)b.classList.add("hit");else if(i==arg)b.classList.add("miss")});if(!ok)msg="Die richtige Antwort leuchtet grün.";sol=`<p>${Q.e}</p>`}
+  else if(Q.type=="sort"){const rows=[...$("area").querySelectorAll(".sitem")];const sel=rows.map(r=>r.querySelector("button.on")?.dataset.v);
+    if(sel.some(v=>!v)){$("fb").className="no";$("fb").textContent="Bitte jede Maßnahme zuordnen.";return}
+    rows.forEach((r,i)=>{const it=Q.items[i],good=sel[i]==it[1];if(!good)ok=false;r.classList.add(good?"right":"wrong");r.insertAdjacentHTML("beforeend",`<span class="why">${good?"":`Richtig: ${Q.labels[it[1]]}. `}${esc(it[2])}</span>`)});
+    if(!ok)msg="Rot markiert sind die falschen Zuordnungen."}
+  else{const rows=[...$("area").querySelectorAll(".trow")];const sel=rows.map(r=>r.querySelector("button.on")?.dataset.v);
+    if(sel.some(v=>v==null)){$("fb").className="no";$("fb").textContent="Bitte für jedes Schutzziel eine Stufe wählen.";return}
+    rows.forEach((r,k)=>{const ti=+r.closest(".target").dataset.t,gi=+r.dataset.g,t=Q.targets[ti],good=+sel[k]===t.ans[gi];if(!good)ok=false;r.classList.add(good?"right":"wrong");
+      r.insertAdjacentHTML("beforeend",`<span class="why">${good?"":`Richtig: <b>${LVL[t.ans[gi]]}</b>. `}Maximum aus ${t.from.map((f,j)=>`${esc(f)} (${LVL[t.vals[j][gi]]})`).join(", ")}</span>`)});
+    if(!ok)msg="Rot markiert sind die falschen Stufen.";
+    sol=`<p><b>Maximumprinzip:</b> Ein IT-System erbt für jedes Schutzziel einzeln den höchsten Schutzbedarf der Anwendungen, die darauf laufen. Ein Raum erbt den höchsten Bedarf der Systeme darin.</p>`+
+      Q.targets.map(t=>`<p><b>${esc(t.name)}</b>: ${G3.map((g,gi)=>`${g} ${chip(t.ans[gi])}`).join(" · ")}</p>`).join("")+
+      `<p>Ausnahmen: <b>Kumulationseffekt</b> (viele kleine Schäden zusammen sind größer) kann den Bedarf erhöhen, <b>Verteilungseffekt</b> (Anwendung läuft redundant auf mehreren Systemen) kann ihn senken.</p>`}
+  G.done=true;$("area").querySelectorAll("button").forEach(b=>b.disabled=true);
+  if(ok){G.streak++;G.solved++;const lv=G.mode=="rush"?G.level:1,pts=(100+25*(lv-1))*combo();G.score+=pts;pop("+"+pts);
+    const p=$("plate");p.classList.remove("spark");void p.offsetWidth;p.classList.add("spark");
+    $("fb").className="ok";$("fb").textContent=pick(["Gut geschmiedet!","Eisenhart!","Sitzt!","Glühend richtig!"]);
+    if(G.mode=="rush"){const nl=Math.min(4,1+Math.floor(G.solved/3));if(nl>G.level){G.level=nl;setTimeout(()=>pop("Hitze "+nl),500)}}}
+  else{G.streak=0;$("fb").className="no";$("fb").textContent="Leider falsch. "+msg;if(G.mode=="rush")G.lives--}
+  $("sol").innerHTML=sol;$("sol").style.display=sol&&!(ok&&G.mode=="rush")?"block":"none";
+  const out=G.mode=="rush"&&G.lives<=0;
+  acts(out?[["Auswertung",gameOver]]:[["Weiter",newQ],...(sol&&ok&&G.mode=="rush"?[["Lösung zeigen",()=>{$("sol").style.display="block"},"ghost"]]:[])]);
+  hud();setTimeout(()=>$("acts").querySelector("button")?.focus({preventScroll:true}),30)}
+function combo(){return Math.min(5,1+Math.floor(G.streak/2))}
+function hud(){$("vScore").textContent=G.score;$("vCombo").textContent="×"+combo();$("vLevel").textContent=G.mode=="rush"?G.level:G.mode=="train"?"∞":"–";
+  $("vLives").textContent=G.mode=="rush"?"●".repeat(Math.max(0,G.lives))+"○".repeat(3-Math.max(0,G.lives)):"∞"}
+function pop(t){const p=$("pop");p.textContent=t;p.classList.remove("go");void p.offsetWidth;p.classList.add("go")}
+function startRush(){G.mode="rush";G.lives=3;G.score=0;G.streak=0;G.level=1;G.solved=0;G.usedQuiz=[];hideOver();newQ()}
+function startTrain(t){G.mode="train";G.topic=t;G.lives=3;G.score=0;G.streak=0;G.level=1;G.solved=0;G.usedQuiz=[];hideOver();newQ()}
+function gameOver(){setTimeout(()=>window.Arcade&&Arcade.gameOver("schutzbedarf",G.score),0);G.mode="over";const nb=G.score>best;if(nb){best=G.score;try{localStorage.setItem("ss-best",best)}catch(e){}}
+  const r=G.score>=4000?"Großmeister der Schmiede":G.score>=2200?"Meisterschmied":G.score>=900?"Geselle am Amboss":"Lehrling am Blasebalg";
+  showOver(`<h2>Das Feuer ist aus</h2><div class="big">${G.score} Pkt</div><p>${G.solved} Aufgaben gelöst, Hitze ${G.level}.${nb?" Neuer Rekord!":` Rekord: ${best}`}</p><p>Rang: <b>${r}</b></p><div id="lb"></div><div class="btns"><button id="oRush">Nochmal</button><button class="ghost" id="oMenu">Menü</button></div>`)}
+function menu(){G.mode="idle";hud();showOver(`<h2>Willkommen in der Schmiede</h2><p>Hier wird Sicherheit geschmiedet: Erkenne das verletzte Schutzziel, stufe den Schutzbedarf ein, vererbe ihn auf Server und Räume und wähle die passende Maßnahme.</p>
+  <p><b>Rush:</b> 3 Leben, jede falsche Antwort kostet eins. Alle 3 richtigen Antworten steigt die Hitze: mehr Anwendungen, Serverräume und Authentizität als viertes Schutzziel.${best?` Rekord: <b>${best}</b>`:""}</p>
+  <div class="btns"><button id="oRush">Rush starten</button></div>
+  <p style="margin-top:16px"><b>Training</b> ohne Leben, mit Erklärung nach jeder Aufgabe:</p>
+  <div class="btns"><button class="ghost" data-t="ziel">Schutzziele</button><button class="ghost" data-t="bedarf">Schutzbedarf</button><button class="ghost" data-t="mass">Maßnahmen &amp; TOM</button><button class="ghost" data-t="quiz">Wissen &amp; DSGVO</button><button class="ghost" data-t="all">Alles gemischt</button></div>`)}
+function showOver(h){$("overIn").innerHTML=h;$("over").style.display="flex";$("oRush")?.addEventListener("click",startRush);$("oMenu")?.addEventListener("click",menu);
+  $("overIn").querySelectorAll("[data-t]").forEach(b=>b.addEventListener("click",()=>startTrain(b.dataset.t)));$("overIn").querySelector("button")?.focus()}
+function hideOver(){$("over").style.display="none"}
+$("bMenu").addEventListener("click",menu);
+document.addEventListener("keydown",e=>{if(!G.Q||G.done||$("over").style.display=="flex")return;if(G.Q.type=="mc"&&/^[1-4]$/.test(e.key)&&+e.key<=G.Q.opts.length)check(+e.key-1)});
+menu();
+</script>
+<script src="shared/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="shared/arcade.js"></script>
+</body>
+</html>

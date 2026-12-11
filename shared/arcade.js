@@ -11,7 +11,8 @@
     "sql-dungeon": "SQL Dungeon",
     "backup-bunker": "Backup Bunker",
     "struktogramm": "Struktogramm-Puzzle",
-    "nutzwert-duell": "Nutzwert-Duell"
+    "nutzwert-duell": "Nutzwert-Duell",
+    "schutzbedarf": "Schutzbedarf-Schmiede"
   };
   var cfg = window.ARCADE_CONFIG || {};
   var sb = null, user = null, profile = null, pending = null, listeners = [];
